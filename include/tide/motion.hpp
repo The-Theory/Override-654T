@@ -32,7 +32,11 @@ struct Feedforward {
 	double kV = 0;	// [mV per plant unit/s]
 	double kA = 0;	// [mV per plant unit/s²]; grows with inertia, like a raised lift
 
-	double mv(double v, double a) const { return ((v > 0) - (v < 0)) * kS + kV * v + kA * a; }
+	// band [plant units/s]: kS ramps in below it, for small corrections where a full kS overshoots and flips back
+	double mv(double v, double a, double band = 0) const {
+		const double friction = band > 0 ? std::clamp(v / band, -1.0, 1.0) : (v > 0) - (v < 0);
+		return friction * kS + kV * v + kA * a;
+	}
 	bool   measured() const { return kV > 0 && kA > 0; }
 
 	// Part way to other, t in 0..1; an unmeasured other leaves this as is

@@ -321,7 +321,9 @@ public:
 			const lemlib::Pose pose = chassis.getPose();
 			const auto [v, w] = ramsete(ref, pose.x, pose.y, pose.theta);
 			// ponytail: lateral and angular kS add on a turning wheel; split kS per side if turns run hot
-			const double push = lateralNow().mv(v, ref.a), turn = angularNow().mv(w, ref.alpha);
+			// Where the recording holds still, only ramp kS into corrections, or it jerks back and forth over the spot
+			const double bandV = std::fabs(ref.v) < STILL_V ? STILL_V : 0, bandW = std::fabs(ref.w) < STILL_W ? STILL_W : 0;
+			const double push = lateralNow().mv(v, ref.a, bandV), turn = angularNow().mv(w, ref.alpha, bandW);
 			drive(clampMv(push + turn), clampMv(push - turn));
 			pros::Task::delay_until(&wake, 10);
 		}
@@ -512,6 +514,8 @@ private:
 		intercept = (sy - slope * sx) / count;
 	}
 
+	static constexpr double STILL_V = 2;	// [in/s] recorded speeds under these count as holding still
+	static constexpr double STILL_W = 15;	// [deg/s]
 	static constexpr int SWEEP_MV    = 2500;	// Slow enough for the sensor to keep up, enough to beat friction
 	static constexpr int BACK_OFF_MV = 5000;	// Off a wall it was just pushed into, where friction is worst
 
