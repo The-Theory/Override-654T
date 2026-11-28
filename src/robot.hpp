@@ -92,8 +92,8 @@ inline lemlib::Drivetrain drivetrain(
 // Odometry
 constexpr float TRACKING_WHEEL = lemlib::Omniwheel::NEW_2;	// [in] diameter
 constexpr float TRACKING_WHEEL_H = lemlib::Omniwheel::NEW_275;	// [in] diameter, horizontal
-inline lemlib::TrackingWheel verticalWheel(&verticalEncoder, TRACKING_WHEEL, 0.37);	// Offset tuner 2026-11-23
-inline lemlib::TrackingWheel horizontalWheel(&horizontalEncoder, TRACKING_WHEEL_H, -2.80);
+inline lemlib::TrackingWheel verticalWheel(&verticalEncoder, TRACKING_WHEEL, 0.3);	// Tape-measured 2026-11-28
+inline lemlib::TrackingWheel horizontalWheel(&horizontalEncoder, TRACKING_WHEEL_H, -2.1);	// 2.1 in front; LemLib's sign follows the encoder, negative here
 inline lemlib::OdomSensors sensors(
 	&verticalWheel, nullptr, 
 	&horizontalWheel, nullptr,
@@ -102,9 +102,9 @@ inline lemlib::OdomSensors sensors(
 
 // Chassis PID
 inline lemlib::ControllerSettings lateralController(
-	9.826,			// kP
+	9.826,		// kP
 	0.28795,	// kI
-	233.55,			// kD
+	233.55,		// kD
 	6,			// anti windup		[in] wider pushes the robot on after it should be slowing
 	1,			// small error		[in]
 	100,		// small timeout	[ms]
@@ -133,11 +133,11 @@ constexpr double BACK_BUMPER  = 5.2;	// Toggle wheel end
 // Offsets from the tracking center
 inline tide::Odom odom(chassis, leftMotors, rightMotors, verticalEncoder, {
 	// sensor			right [in]	forward [in]	facing
-	// Old claw-at-back measurements turned around, until the Mounts run; front is unmeasured
-	{leftDistance,		-5.83,		-1.79,			tide::dir::WEST},
-	{rightDistance,		 5.39,		 -0.42,			tide::dir::EAST},
-	{frontDistance,		 -4.03,		0.64,				tide::dir::NORTH},
-	{backDistance,		 -0.08,		 5.38,			tide::dir::SOUTH},
+	// Tape-measured 2026-11-28
+	{leftDistance,		-5.55,		-1.8,			tide::dir::WEST},
+	{rightDistance,		 5.55,		-1.8,			tide::dir::EAST},
+	{frontDistance,		-5.2,		 1.3,			tide::dir::NORTH},
+	{backDistance,		 0,			 0.1,			tide::dir::SOUTH},
 }, {
 	.toolForward   = FRONT_BUMPER,	// [in] claw mouth at the front bumper
 
