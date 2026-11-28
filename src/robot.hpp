@@ -129,6 +129,7 @@ inline lemlib::Chassis chassis(drivetrain, lateralController, angularController,
 // Tracking center to each bumper [in]; guesses until the Tune page's "Bumpers" run
 constexpr double FRONT_BUMPER = 10.5;	// Claw end
 constexpr double BACK_BUMPER  = 5.2;	// Toggle wheel end
+constexpr double CLAW         = FRONT_BUMPER;	// Middle of a held cuppin; sits ahead of the front bumper, tape it
 
 // Offsets from the tracking center
 inline tide::Odom odom(chassis, leftMotors, rightMotors, verticalEncoder, {
@@ -139,7 +140,7 @@ inline tide::Odom odom(chassis, leftMotors, rightMotors, verticalEncoder, {
 	{frontDistance,		-5.2,		 1.3,			tide::dir::NORTH},
 	{backDistance,		 0,			 0.1,			tide::dir::SOUTH},
 }, {
-	.toolForward   = FRONT_BUMPER,	// [in] claw mouth at the front bumper
+	.toolForward   = CLAW,	// [in] lands the held cuppin on target
 
 	// Paste the Tune page's "FF down" / "FF up" results; until then moves use LemLib's PID and Replay won't run
 	.lateral       = {1131, 144.14, 0.57},	// [mV], [mV per in/s], [mV per in/s²]
