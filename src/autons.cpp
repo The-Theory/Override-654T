@@ -183,6 +183,10 @@ void leftBase() {
 ////////////////////////////////////////////////////////////////
 // Full autons, picked on the selector
 
+void xAuton(tide::Alliance) {
+	
+}
+
 void skillsAuton(tide::Alliance) {
 	leftBase();
 	score(goal::Q1_ALLIANCE, NORTH);
@@ -298,6 +302,7 @@ std::string tuneMounts() {
 
 // Auton page
 const std::vector<tide::screen::Auton> autons = {
+	{"X auton", xAuton},
 	{"Skills",	skillsAuton},	// Skills only - crosses Auton Line
 	{"Replay",	replayAuton},	// Last driver recording (B in driver control), from the Skills start
 	{"Test",	testAuton},		// For testing only
