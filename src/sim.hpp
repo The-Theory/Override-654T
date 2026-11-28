@@ -13,8 +13,8 @@
 // What the robot physically is; drivetrain and tracking wheel come from robot.hpp unless set here
 inline void simRobot(sim::World& w) {
 	w.width = 13.6;			// [in]
-	w.back  = 5.2;				// Toggle wheel end
-	w.front = 15.718 - w.back;	// Claw end; 15.718" long overall
+	w.back  = 7.2;	// Toggle wheel end, tape-measured 2026-11-28
+	w.front = 8.1;	// Claw end
 
 	for (const tide::DistanceMount& m : odom.getMounts()) w.mounts[m.sensor.get_port()] = {m.right, m.forward, m.facing};
 
@@ -41,7 +41,7 @@ inline void simRobot(sim::World& w) {
 	// Claw on the front, under the winch
 	auto& game = sim::game::robot;
 	game.claw.right   = odom.getSettings().toolRight;
-	game.claw.forward = w.front;	// Truth, not the config: a wrong toolForward should miss
+	game.claw.forward = 7;	// Truth, not the config: a wrong toolForward should miss
 	game.claw.grab    = [] { return claw.get_voltage() > 0; };
 	game.claw.release = [] { return claw.get_voltage() < 0; };
 	game.claw.grabForward = w.front;	// Closes on a piece at the front bumper

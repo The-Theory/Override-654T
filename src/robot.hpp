@@ -126,10 +126,10 @@ inline lemlib::ControllerSettings angularController(
 
 inline lemlib::Chassis chassis(drivetrain, lateralController, angularController, sensors);
 
-// Tracking center to each bumper [in]; guesses until the Tune page's "Bumpers" run
-constexpr double FRONT_BUMPER = 10.5;	// Claw end
-constexpr double BACK_BUMPER  = 5.2;	// Toggle wheel end
-constexpr double CLAW         = FRONT_BUMPER;	// Middle of a held cuppin; sits ahead of the front bumper, tape it
+// Tracking center to each bumper [in], tape-measured 2026-11-28
+constexpr double FRONT_BUMPER = 8.1;	// Claw end
+constexpr double BACK_BUMPER  = 7.2;	// Toggle wheel end
+constexpr double CLAW         = 7;	// Middle of a held cuppin
 
 // Offsets from the tracking center
 inline tide::Odom odom(chassis, leftMotors, rightMotors, verticalEncoder, {
