@@ -164,7 +164,7 @@ private:
 	static constexpr double MATCH_NEAR  = 4;	// [in] only while the robot is near where the recording was
 	static constexpr double MATCH_TURN  = 20;	// [deg/s] faster turns sweep the beam faster than the sensor updates
 	static constexpr double MATCH_ANGLE = 3;	// [deg] off the recording's heading, an angled beam reads too differently
-	static constexpr double MATCH_GAIN  = 0.1;	// of each sample's mismatch moved per sample, so one bad reading barely counts; 0 turns matching off
+	static constexpr double MATCH_GAIN  = 0;	// Off: at 0.1 it threw long replays off on the robot (2026-12-01). Of each sample's mismatch moved per sample, so one bad reading barely counts; 0 turns matching off
 	static constexpr double MATCH_STEP  = 0.1;	// [in] most odom moves per sample
 
 	/**
