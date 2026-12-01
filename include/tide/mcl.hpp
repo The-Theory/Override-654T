@@ -97,10 +97,13 @@ public:
 		const double cy = spreadY < settings.maxSpread ? std::clamp(mean.y - pose.y, -settings.maxStep, settings.maxStep) : 0;
 		const double ch = spreadH < settings.maxTurnSpread ? std::clamp(mean.h, -settings.maxTurnStep, settings.maxTurnStep) : 0;
 		if (cx == 0 && cy == 0 && ch == 0) return;
-		chassis.setPose(pose.x + cx, pose.y + cy, pose.theta + ch);
+		// Fresh, so a setPose made while this step ran isn't overwritten; the next step sees it as a jump
+		const lemlib::Pose now = chassis.getPose();
+		if (std::hypot(now.x - pose.x, now.y - pose.y) > settings.jump) return;
+		chassis.setPose(now.x + cx, now.y + cy, now.theta + ch);
 		for (Guess& g : cloud) g.h -= ch;	// Offsets are from odom's heading, which just moved
 		mean.h -= ch;
-		last = chassis.getPose();
+		last = lemlib::Pose(pose.x + cx, pose.y + cy, pose.theta + ch);
 	}
 
 	// The cloud's center and σ per axis [in], and heading offset from odom and its σ [deg]
