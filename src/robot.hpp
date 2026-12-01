@@ -92,8 +92,8 @@ inline lemlib::Drivetrain drivetrain(
 // Odometry
 constexpr float TRACKING_WHEEL = lemlib::Omniwheel::NEW_2;	// [in] diameter
 constexpr float TRACKING_WHEEL_H = lemlib::Omniwheel::NEW_275;	// [in] diameter, horizontal
-inline lemlib::TrackingWheel verticalWheel(&verticalEncoder, TRACKING_WHEEL, 0.3);	// Tape-measured 2026-11-28
-inline lemlib::TrackingWheel horizontalWheel(&horizontalEncoder, TRACKING_WHEEL_H, -2.1);	// Tape-measured 2.1 in front 2026-11-28; negative because it counts + on a cw spin
+inline lemlib::TrackingWheel verticalWheel(&verticalEncoder, TRACKING_WHEEL, 0.40);	// Offset tuner 2026-12-01: cw 0.17, ccw 0.64
+inline lemlib::TrackingWheel horizontalWheel(&horizontalEncoder, TRACKING_WHEEL_H, -2.83);	// Offset tuner 2026-12-01: cw and ccw agree; tape said 2.1, the pivot isn't the frame's middle
 inline lemlib::OdomSensors sensors(
 	&verticalWheel, nullptr, 
 	&horizontalWheel, nullptr,
