@@ -143,10 +143,10 @@ inline tide::Odom odom(chassis, leftMotors, rightMotors, verticalEncoder, {
 	.toolForward   = CLAW,	// [in] lands the held cuppin on target
 
 	// Paste the Tune page's "FF down" / "FF up" results; until then moves use LemLib's PID and Replay won't run
-	.lateral       = {1131, 144.14, 0.57},	// [mV], [mV per in/s], [mV per in/s²]
-	.lateralLoaded = {1051, 147.32, 0.59},
-	.angular       = {1404, 16.88, 1.31},	// per deg
-	.angularLoaded = {1505, 17.72, 1.37},
+	.lateral       = {1221, 136.27, 0.60},	// [mV], [mV per in/s], [mV per in/s²]
+	.lateralLoaded = {1229, 135.23, 0.60},
+	.angular       = {1555, 16.10, 1.17},	// per deg
+	.angularLoaded = {1566, 16.93, 1.38},
 	.load          = [] { return winch.position() / LIFT_LOADED; },
 });
 
