@@ -146,8 +146,8 @@ public:
 	Imu(std::uint8_t) {}
 	std::int32_t reset(bool = false) { return 1; }
 	bool is_calibrating() const { return false; }
-	double get_rotation() const { return sim::world().imu() + offset; }
-	double get_heading() const {
+	virtual double get_rotation() const { return sim::world().imu() + offset; }
+	virtual double get_heading() const {
 		const double h = std::fmod(get_rotation(), 360);
 		return h < 0 ? h + 360 : h;
 	}

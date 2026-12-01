@@ -26,11 +26,20 @@
 inline pros::MotorGroup	leftMotors ({ -8, -10 }, pros::MotorGearset::blue);
 inline pros::MotorGroup rightMotors({  7,   9 }, pros::MotorGearset::blue);
 
+// The IMU over- or under-counts turns by a percent or two, which bends every leg after a turn.
+// Spin N full turns back onto a tile seam: IMU_SCALE = N·360 / the rotation it read (Info page θ change)
+constexpr double IMU_SCALE = 1.0;
+struct ScaledImu : pros::Imu {
+	using pros::Imu::Imu;
+	double get_rotation() const override { return pros::Imu::get_rotation() * IMU_SCALE; }
+	double get_heading() const override { return std::fmod(std::fmod(get_rotation(), 360) + 360, 360); }
+};
+
 // Sensors
 inline pros::Rotation 	verticalEncoder(5);
 inline pros::Rotation 	horizontalEncoder(12);
 inline pros::Rotation 	winchEncoder(-14);
-inline pros::Imu 	  	imu(13);
+inline ScaledImu 	  	imu(13);
 inline pros::Distance 	leftDistance(2);
 inline pros::Distance 	rightDistance(3);
 inline pros::Distance 	frontDistance(15);
