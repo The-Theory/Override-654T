@@ -330,12 +330,14 @@ std::string robotInfo() {
 	char text[600];
 	std::snprintf(text, sizeof(text),
 		"Pose\tx %.1f\ty %.1f\theading %.1f°\n"
+		"MCL\t±%.1f\t±%.1f in\t%d beams\n"
 		"Distance\tL %s in\tR %s in\n"
 		"\tF %s in\tB %s in\tclaw %d mm\n"
 		"Winch\t%.0f°\n"
 		"Toggle\thue %.0f°\tnear %d\t%s\n"
 		"Temps\tdrive %.0f °C\twinch %.0f °C\tclaw %.0f °C",
 		pose.x, pose.y, pose.theta,
+		mcl.spread().x, mcl.spread().y, mcl.readingsUsed(),
 		inches(leftDistance).c_str(), inches(rightDistance).c_str(),
 		inches(frontDistance).c_str(), inches(backDistance).c_str(), clawDistance.get(),
 		winch.position(),

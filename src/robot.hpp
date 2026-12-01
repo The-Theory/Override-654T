@@ -16,6 +16,8 @@
 #include "lemlib/api.hpp"	// IWYU pragma: keep
 #include "tide/mechanism.hpp"
 #include "tide/odom.hpp"
+#include "tide/mcl.hpp"
+#include "tide/override.hpp"
 
 ////////////////////////////////////////////////////////////////
 #pragma region Ports ///////////////////////////////////////////
@@ -159,6 +161,9 @@ inline tide::Odom odom(chassis, leftMotors, rightMotors, verticalEncoder, {
 	.load          = [] { return winch.position() / LIFT_LOADED; },
 });
 
+// Pulls odom toward where the distance sensors say the walls are; mcl.enabled = false turns it off
+inline tide::Mcl mcl(chassis, odom, tide::override::beamStops());
+
 // Claw's piece sensor, looking out the front; guess: at the mouth. Measure like odom's mounts
 inline const tide::DistanceMount clawMount = {clawDistance, 0, FRONT_BUMPER, 0};
 
@@ -175,6 +180,7 @@ inline void initRobot() {
 	activeToggle.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
 	colorSensor.set_integration_time(20);  // Refresh rate on color sensor
 	chassis.calibrate();
+	mcl.start();
 	winch.start();
 }
 

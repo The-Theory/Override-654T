@@ -13,6 +13,9 @@
 #pragma once
 
 #include "tide/field.hpp"
+#include <algorithm>
+#include <cmath>
+#include <vector>
 
 // VEX Override 2026-2027 game element positions
 namespace tide {
@@ -60,6 +63,16 @@ constexpr Point Q2 = {  0,   -70.2};
 namespace loader {
 constexpr Point S = {-68.2, -58.8};
 constexpr Point N = {-68.2,  58.8};
+}
+
+// Where distance beams stop on the tiles: all four Loaders, red and blue (Appendix A: 3.74" deep, 4.02" wide)
+inline std::vector<Box> beamStops() {
+	std::vector<Box> boxes;
+	for (const Point l : {loader::S, loader::N, Point{-loader::S.x, -loader::S.y}, Point{-loader::N.x, -loader::N.y}}) {
+		const double wall = std::copysign(70.2, l.x), face = wall - std::copysign(3.74, l.x);
+		boxes.push_back({std::min(wall, face), std::max(wall, face), l.y - 2.01, l.y + 2.01});
+	}
+	return boxes;
 }
 
 }

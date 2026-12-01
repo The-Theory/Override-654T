@@ -22,7 +22,7 @@ inline void simRobot(sim::World& w) {
 
 	// The sim's own FF runs (sim --tune "FF down" / "FF up"), until robot.hpp has the real robot's
 	tide::OdomSettings& s = odom.getSettings();
-	if (!s.lateral.measured()) {
+	if (!s.lateral.measured() || std::getenv("SIM_FF")) {	// SIM_FF: the sim's own, which match its plant
 		s.lateral       = {1205, 166.49, 41.66};
 		s.lateralLoaded = {1205, 166.49, 58.24};
 		s.angular       = {1205, 16.59, 4.15};
@@ -51,6 +51,8 @@ inline void simRobot(sim::World& w) {
 	game.spinner.motor   = activeToggle.get_port();
 	game.spinner.optical = colorSensor.get_port();
 	game.spinner.forward = -w.back;
+
+	if (std::getenv("NO_MCL")) mcl.enabled = false;	// A/B against odom alone
 
 	game.recorder = &recorder;
 	game.preload = {{.top = sim::game::RED, .bottom = sim::game::YELLOW}};	// Guess: our red/yellow Pin, red up

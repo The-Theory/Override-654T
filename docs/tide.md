@@ -385,9 +385,28 @@ No SD card is needed. `replay` right after `stop` uses the copy in memory, until
 
 It doesn't record controller input: replaying sticks would drift a little more every second. Playback sets the pose to where the recording started, then `odom.track` follows the path. Track is a RAMSETE path follower: the feedforward supplies the voltage, and RAMSETE steers back onto the path when the robot gets pushed off, so it needs planned moves measured first. Each channel is set again as the path reaches the point where it changed. The last number in a channel is the smallest change worth replaying, so sensor noise isn't replayed.
 
-The recording also keeps what each of odom's distance sensors read. On playback, wherever the robot is near the recorded spot and not turning, odom is nudged a little each sample so every sensor that sees a wall within 40" reads what it read in the recording, from where odom puts the robot now. It matches the recording rather than the field map, so it can't pull playback away from the frame the recording's odom drifted in, and sensor lag cancels because both runs move at the same speed. A reading more than 4" off is something else, like a moved piece, and is skipped. That fixes a robot set down an inch off, or knocked aside, before the error reaches a goal.
+The recording also keeps what each of odom's distance sensors read. Matching playback to those readings (`MATCH_GAIN` in `record.hpp`) is off: on the robot it pulled long replays off course. `tide::Mcl` below fixes drift for replay and everything else.
 
 A channel's setter can take its time. The path waits while it runs, so it can, for example, look for a piece that sits somewhere else on this field before the claw closes. Square the robot on a wall before `replay` too, so a crooked setup doesn't bend the whole path.
+
+### Staying located (MCL)
+
+Odom only counts wheel turns and the gyro, so its error grows the longer the robot drives. `tide::Mcl` (`tide/mcl.hpp`) checks it against the field walls with odom's distance sensors, in its own task every 20 ms:
+
+```cpp
+inline tide::Mcl mcl(chassis, odom, tide::override::beamStops());	// Loaders stop beams too
+mcl.start();	// after chassis.calibrate()
+```
+
+It keeps 300 guesses at where the robot really is (x, y and how far the IMU's heading is off), moves each with odom plus a little noise, and keeps the ones whose sensors would read what the real ones read. Odom is pulled toward their average by at most 0.03" and 0.02° per update, so path followers never see the pose jump.
+- A reading shorter than expected barely counts against a guess: that's a robot or a piece in the beam.
+- Beams over 60", or hitting a wall more than 35° off square, are skipped.
+- An axis is only corrected once the guesses agree on it, so a wall on one side says nothing about the other.
+- A `setPose` (start of an auton, a wall reset) restarts it there.
+- The Info page shows how much the guesses spread (`MCL ±x ±y`) and how many beams it's using.
+- `mcl.enabled = false` turns it off.
+
+It's only as good as the distance mounts: in the sim, sensors reading 3% long cost it a few points that odom alone doesn't lose.
 
 ## Field
 

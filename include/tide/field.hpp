@@ -39,6 +39,9 @@ constexpr double TILE = 23.4;	// [in] tile pitch: 140.4" inside the perimeter / 
 // Field position or offset [in]
 struct Point { double x, y; };
 
+// A field element standing on the tiles that distance beams stop on, like a Loader [in]
+struct Box { double minX, maxX, minY, maxY; };
+
 // Robot-frame offset [in] (+right, +forward) along field axes, for a LemLib heading [deg]
 inline Point toField(double right, double forward, double heading) {
 	const double h = lemlib::degToRad(heading);
