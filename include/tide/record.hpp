@@ -43,6 +43,7 @@ struct Channel {
 	std::function<double()> read;
 	std::function<void(double)> write;	// called on playback whenever the recorded value changes
 	double change = 0.5;				// smaller changes aren't replayed, so sensor noise doesn't
+	bool arrive = false;				// playback gets to the recorded spot before changing it, like a claw grabbing
 };
 
 class Recorder {
@@ -134,8 +135,13 @@ public:
 		std::vector<double> last(channels.size(), NAN);
 		odom.track(path, [&](std::size_t i) {
 			match(path[i], values[i].data() + channels.size());
+			auto changes = [&](std::size_t c) { return std::isnan(last[c]) || std::fabs(values[i][c] - last[c]) >= channels[c].change; };
+			// The clock runs a little ahead of a trailing robot: get to the spot before grabbing or dropping there
+			if (i > 0)
+				for (std::size_t c = 0; c < channels.size(); c++)
+					if (channels[c].arrive && changes(c)) { odom.settle(path[i], ARRIVE_MS, ARRIVE_IN, ARRIVE_DEG); break; }
 			for (std::size_t c = 0; c < channels.size(); c++) {
-				if (!std::isnan(last[c]) && std::fabs(values[i][c] - last[c]) < channels[c].change) continue;
+				if (!changes(c)) continue;
 				channels[c].write(values[i][c]);
 				last[c] = values[i][c];
 			}
@@ -146,6 +152,9 @@ public:
 private:
 	static constexpr std::uint32_t MAX_MS    = 75000;	// Skills plus margin, so a forgotten recording stops
 	static constexpr std::uint32_t PERIOD_MS = 20;		// Sample spacing; shorter makes the terminal dump longer
+	static constexpr std::uint32_t ARRIVE_MS = 500;	// most an arrive channel waits for the robot to get there
+	static constexpr double ARRIVE_IN  = 1;
+	static constexpr double ARRIVE_DEG = 3;
 	static constexpr int SPAN = 2;					// samples either side a speed is measured over, against odom jitter
 
 	Odom& odom;

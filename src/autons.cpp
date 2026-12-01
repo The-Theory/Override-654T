@@ -135,7 +135,7 @@ void replayClaw(double mv) {
 }
 
 tide::Recorder recorder(odom, chassis, {
-	{"claw",   [] { return double(claw.get_voltage()); }, replayClaw, 1000},
+	{"claw",   [] { return double(claw.get_voltage()); }, replayClaw, 1000, true},
 	{"winch",  [] { return winch.position(); },           [](double at) { winch.moveTo(at); }, 20},
 	{"toggle", [] { return double(activeToggle.get_voltage() > 0); }, [](double on) { spinToggle = on > 0.5; }},
 });

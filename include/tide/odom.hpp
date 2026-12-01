@@ -321,13 +321,18 @@ public:
 			pros::Task::delay_until(&wake, 10);
 		}
 		// The robot trails the path a little, so when time runs out it isn't there yet: finish onto the last point
-		Waypoint end = path.back();
-		end.v = end.w = end.a = end.alpha = 0;
-		for (const std::uint32_t t1 = pros::millis(); pros::millis() - t1 < SETTLE_MS;) {
+		settle(path.back());
+	}
+
+	// Steers onto a path point and stops there, giving up after timeout [ms]; for where being there matters
+	void settle(Waypoint at, std::uint32_t timeout = SETTLE_MS, double within = SETTLE_IN, double withinDeg = SETTLE_DEG) {
+		at.v = at.w = at.a = at.alpha = 0;
+		std::uint32_t wake = pros::millis();
+		for (const std::uint32_t t1 = wake; pros::millis() - t1 < timeout;) {
 			const lemlib::Pose pose = chassis.getPose();
-			if (std::hypot(end.x - pose.x, end.y - pose.y) < SETTLE_IN &&
-				std::fabs(std::remainder(end.theta - pose.theta, 360.0)) < SETTLE_DEG) break;
-			follow(end);
+			if (std::hypot(at.x - pose.x, at.y - pose.y) < within &&
+				std::fabs(std::remainder(at.theta - pose.theta, 360.0)) < withinDeg) break;
+			follow(at);
 			pros::Task::delay_until(&wake, 10);
 		}
 		drive(0, 0);
