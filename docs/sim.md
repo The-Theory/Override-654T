@@ -18,6 +18,9 @@ Options go straight to the binary: `tools/sim/out/sim X --blue --time 60000` (sk
   relative to the robot: `back` is off the wall it faces, so one sweep fits any start
 - `--distance-scale k`: distance sensors read k times the true range; `--jitter in [--seed n]`: Cup + Pin
   spots land up to that far off their nominal spot
+- `--imu-drift deg/s`, `--wheel-scale k` (tracking wheel really k times its configured size): odom drift, for MCL
+- Environment: `NO_MCL=1` runs without MCL; `SIM_FF=1` uses the sim's own feedforward in place of the real
+  robot's, which don't match the sim's motors, so scores compare fairly
 - `--tune "<Tune page name>" [--start x y heading]`: runs a tuner on the sim robot instead of an auton,
   set down mid-field or at --start
 - `--record name`: records the auton like a driver run, to `tools/sim/out/usd/name.txt` (the sim's SD card)

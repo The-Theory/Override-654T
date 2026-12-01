@@ -95,6 +95,8 @@ int main(int argc, char** argv) {
 			sim::world().setupTheta = std::stod(argv[++i]);
 		}
 		else if (arg == "--distance-scale" && i + 1 < argc) sim::world().distanceScale = std::stod(argv[++i]);
+		else if (arg == "--imu-drift" && i + 1 < argc) sim::world().imuDrift = std::stod(argv[++i]);
+		else if (arg == "--wheel-scale" && i + 1 < argc) sim::world().wheelScale = std::stod(argv[++i]);
 		else if (arg == "--jitter" && i + 1 < argc) sim::game::field.jitter = std::stod(argv[++i]);
 		else if (arg == "--seed" && i + 1 < argc) sim::game::field.seed = std::stoul(argv[++i]);
 		else if (arg == "--tune" && i + 1 < argc) tune = argv[++i];

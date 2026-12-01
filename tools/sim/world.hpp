@@ -234,6 +234,7 @@ public:
 	int    trackingPort = 0;
 	double trackingDiameter = 2, trackingOffset = 0;	// [in] + right of center
 	double imuDrift = 0;			// [deg/s]
+	double wheelScale = 1;			// tracking wheel's real diameter over the configured one
 
 	// Field Elements standing on the tiles, like Loaders: the robot stops on them and so do distance beams
 	struct Block { double minX, maxX, minY, maxY; };
@@ -335,7 +336,7 @@ public:
 		if (trackingPort) {
 			Rotation& r = rotation(trackingPort);
 			const double travel = forward - trackingOffset * dTheta;
-			const double delta = travel / (std::numbers::pi * trackingDiameter) * 36000;
+			const double delta = travel / (std::numbers::pi * trackingDiameter * wheelScale) * 36000;
 			r.centideg += delta;
 			r.velocity = delta / DT;
 		}
