@@ -454,8 +454,10 @@ const std::vector<tide::screen::Tuner> tuners = {{"Winch", tune_winch}};
 
 void initialize() { tide::screen::init(autons, tuners, robotInfo, {"Nanny"}); }
 void autonomous() { tide::screen::runAuton(); }	// Selected auton with selected alliance
-// In opcontrol: .when(RIGHT).run(tide::screen::runTuner)
+// In opcontrol: .when(LEFT).run(tide::screen::runSelected)
 ```
+
+`runSelected()` runs the selected tuner while the Tune page is open, and `autonomous()` on any other page, so one button tests both.
 
 `tide::screen::alliance()` reads the selected alliance anywhere, `tide::screen::option("Nanny")` an option. `tide::screen::inches(sensor)` and `tide::screen::hottest(motors)` help format info text.
 

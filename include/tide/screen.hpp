@@ -12,6 +12,7 @@
 
 #pragma once
 
+#include "main.h"	// autonomous()
 #include "pros/distance.hpp"
 #include "pros/error.h"
 #include "pros/motor_group.hpp"
@@ -63,9 +64,11 @@ inline std::vector<const char*> options;
 inline std::function<std::string()> info;
 
 // Written by touch callbacks (LVGL task), read by auton/driver tasks; plain ints are fine
+enum Page { AUTON_PAGE, TUNE_PAGE, INFO_PAGE };
+
 inline int autonIdx = 0;
 inline int tunerIdx = 0;
-inline int pageIdx  = 0;
+inline int pageIdx  = AUTON_PAGE;
 inline Alliance side = Alliance::RED;
 inline std::vector<char> optionOn;
 
@@ -128,6 +131,12 @@ inline void runTuner() {
 	const std::string result = detail::tuners[detail::tunerIdx].run();
 	std::snprintf(detail::report, sizeof(detail::report), "%s", result.c_str());
 	detail::reportVersion++;
+}
+
+// The selected tuner on the Tune page, otherwise autonomous() as the field would run it
+inline void runSelected() {
+	if (detail::pageIdx == detail::TUNE_PAGE) runTuner();
+	else autonomous();
 }
 
 // For info text: a distance reading in inches, or "--" with nothing in range

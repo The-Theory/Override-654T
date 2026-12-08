@@ -29,14 +29,13 @@ void autonomous() {
 
 void opcontrol() {
 	tide::Control ctlr(controller);
-	ctlr.when(L).bidir(winch)												// L1/L2 controls winch
-		.when(X).macro(closeClaw)											// X Closes claw
-		.when(R1).altmacro(trappedPickupMacro, scoreMacro)					// R1 goes between pickup and score
-		.when(LEFT).run(autonomous)											// Left tests auton
-		.when(RIGHT).run(tide::screen::runTuner)							// Right runs tuner
-		.when(Y).toggle(autoFlip, pros::competition::is_connected())		// Y toggles auto-flip, on from the start in a match
-		.when(B).run(toggleRecording)										// B toggles recording
-		.when(R2).hold(spinToggle);											// R2 manually spins toggles
+	ctlr.when(L).bidir(winch)																	// L1/L2 controls winch
+		.when(X).macro(closeClaw)																// X Closes claw
+		.when(R1).altmacro(trappedPickupMacro, scoreMacro)										// R1 goes between pickup and score
+		.when(LEFT).run(tide::screen::runSelected)												// Left runs the brain page's auton or tuner
+		.when(Y).toggle(autoFlip, pros::competition::is_connected())							// Y toggles auto-flip, on from the start in a match
+		.when(B).run(toggleRecording)															// B toggles recording
+		.when(R2).hold(spinToggle);																// R2 manually spins toggles
 
 	while (true) {
 		ctlr.update();

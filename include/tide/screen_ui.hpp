@@ -267,7 +267,7 @@ inline void refresh(lv_timer_t*) {
 		seenReport = reportVersion;
 		lv_label_set_text(reportLabel, report);
 	}
-	if (info && pageIdx == 2) showInfo(info());
+	if (info && pageIdx == INFO_PAGE) showInfo(info());
 }
 
 }
