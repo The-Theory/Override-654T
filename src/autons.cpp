@@ -122,10 +122,10 @@ void startOnToggle(tide::Point toggle) {
 
 // Claw on playback. A recorded grab closes where the piece sat on that field; if the claw doesn't
 // see one here, it finds it first: a short creep, else a scan ahead of the mouth
-double replayClawWas = NAN;	// The preload is already held when playback starts
+double replayClawWas = CLAW_CLOSE_MV;	// The preload is already held when playback starts
 void replayClaw(double mv) {
 	double& was = replayClawWas;
-	if (mv > 0 && was <= 0 && !clawSeesPiece() && !odom.creep(CREEP_MV, clawSeesPiece, 600)) {
+	if (closes(mv) && !closes(was) && !clawSeesPiece() && !odom.creep(CREEP_MV, clawSeesPiece, 600)) {
 		const lemlib::Pose pose = chassis.getPose();
 		const tide::Point ahead = tide::toField(0, FRONT_BUMPER + 2, pose.theta);
 		driveOnto(spotted({pose.x + ahead.x, pose.y + ahead.y}));
@@ -218,7 +218,7 @@ void replayAuton(tide::Alliance) {
 	const tide::Point start = flushOn(toggle::Q1);
 	chassis.setPose(start.x, start.y, backTo(toggle::Q1));
 	odom.pushUntilStall(-SQUARE_MV, 800, 150);
-	replayClawWas = NAN;
+	replayClawWas = CLAW_CLOSE_MV;
 	recorder.replay("skills");
 }
 

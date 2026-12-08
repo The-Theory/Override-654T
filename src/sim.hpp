@@ -42,8 +42,8 @@ inline void simRobot(sim::World& w) {
 	auto& game = sim::game::robot;
 	game.claw.right   = odom.getSettings().toolRight;
 	game.claw.forward = 7;	// Truth, not the config: a wrong toolForward should miss
-	game.claw.grab    = [] { return claw.get_voltage() > 0; };
-	game.claw.release = [] { return claw.get_voltage() < 0; };
+	game.claw.grab    = [] { return closes(claw.get_voltage()); };
+	game.claw.release = [] { return opens(claw.get_voltage()); };
 	game.claw.grabForward = w.front;	// Closes on a piece at the front bumper
 	game.claw.sensor  = clawDistance.get_port();
 

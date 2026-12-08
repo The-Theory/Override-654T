@@ -13,10 +13,14 @@
 const int MIN_PICKUP_DISTANCE = 70;
 const int PICKUP_HEIGHT = 90;
 
-// Claw control
+// Claw control. Flip CLAW_CLOSE_MV, not the calls, if the motor's direction changes: replay and the sim read it
+const int CLAW_CLOSE_MV = -12000;
+inline bool closes(double mv) { return mv * CLAW_CLOSE_MV > 0; }
+inline bool opens(double mv)  { return mv * CLAW_CLOSE_MV < 0; }
+
 inline void stopClaw() 	{ claw.move_voltage(0);		 }
-inline void closeClaw() { claw.move_voltage(-12000);  }
-inline void openClaw() 	{ claw.move_voltage(12000); }
+inline void closeClaw() { claw.move_voltage(CLAW_CLOSE_MV);  }
+inline void openClaw() 	{ claw.move_voltage(-CLAW_CLOSE_MV); }
 
 inline void trappedPickupMacro() {
 	while (clawDistance.get_distance() > MIN_PICKUP_DISTANCE) {
