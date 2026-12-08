@@ -68,13 +68,18 @@ bool grab(tide::Point piece, std::optional<double> heading = {}) {
 	return driveOnto(spotted(piece));	// Line up on where it really is
 }
 
-// Next Match Load out of a Loader's bottom opening, driving in square to the wall. No scan: the tube
-// centers the piece, and its sides would read as objects
-bool grabLoad(tide::Point loader) {
+// Grabs the next Match Load in a Loader's bottom opening, driving in square to the wall. No scan: the
+// tube centers the piece, and its sides would read as objects
+bool intoLoader(tide::Point loader) {
 	openClaw();
 	odom.approach(loader, WEST, STANDOFF);
 	odom.wallReset(loader.y < 0 ? Wall::AUDIENCE : Wall::FAR);	// Lines up on the tube
-	const bool got = driveOnto(loader);
+	return driveOnto(loader);
+}
+
+// Next Match Load out of a Loader, lifted over the opening's lip and pulled clear
+bool grabLoad(tide::Point loader) {
+	const bool got = intoLoader(loader);
 	winch.moveTo(LOADER_LIFT);
 	pros::delay(100);
 	odom.moveBy(-LOADER_PULL);
@@ -120,15 +125,45 @@ void startOnToggle(tide::Point toggle) {
 #pragma region Recording ///////////////////////////////////////
 ////////////////////////////////////////////////////////////////
 
-// Claw on playback. A recorded grab closes where the piece sat on that field; if the claw doesn't
-// see one here, it finds it first: a short creep, else a scan ahead of the mouth
+constexpr double SNAP_IN = 8;	// [in] a recorded grab this close to a named spot happens at that spot
+
+// Each spot and its twin on the far half, rotated 180°, since Skills uses the whole field
+std::vector<tide::Point> bothHalves(std::initializer_list<tide::Point> red) {
+	std::vector<tide::Point> all(red);
+	for (const tide::Point p : red) all.push_back({-p.x, -p.y});
+	return all;
+}
+
+// Not crosses: their Pins lie off the spot
+const std::vector<tide::Point> CUPPINS = bothHalves({cuppin::RED_WALL_S, cuppin::RED_WALL_N, cuppin::AUDIENCE_WALL_W,
+	cuppin::AUDIENCE_WALL_E, cuppin::DIAGONAL_INNER, cuppin::DIAGONAL_OUTER, cuppin::MIDFIELD_W, cuppin::MIDFIELD_S});
+const std::vector<tide::Point> LOADERS = {loader::S, loader::N};	// intoLoader squares on the red wall
+
+// The spot within SNAP_IN of the claw, if there is one
+std::optional<tide::Point> nearClaw(const std::vector<tide::Point>& spots) {
+	const lemlib::Pose pose = chassis.getPose();
+	const tide::Point tool = tide::toField(0, CLAW, pose.theta);
+	for (const tide::Point& s : spots)
+		if (std::hypot(s.x - pose.x - tool.x, s.y - pose.y - tool.y) < SNAP_IN) return s;
+	return {};
+}
+
+// Claw on playback. A recorded grab the claw doesn't see here gets a short creep first; if that
+// misses, small errors have piled up along the path, so at a named spot the grab happens at that spot
+// on this field, found by the claw sensor (and the wall, at a Loader), and anywhere else by a scan
+// ahead of the mouth. Drops stay where recorded: the winch has set the piece on the goal by then
 double replayClawWas = CLAW_CLOSE_MV;	// The preload is already held when playback starts
 void replayClaw(double mv) {
 	double& was = replayClawWas;
+	const double heading = chassis.getPose().theta;	// As recorded: the replay got to the spot first
 	if (closes(mv) && !closes(was) && !clawSeesPiece() && !odom.creep(CREEP_MV, clawSeesPiece, 600)) {
-		const lemlib::Pose pose = chassis.getPose();
-		const tide::Point ahead = tide::toField(0, FRONT_BUMPER + 2, pose.theta);
-		driveOnto(spotted({pose.x + ahead.x, pose.y + ahead.y}));
+		if (const auto load = nearClaw(LOADERS)) intoLoader(*load);
+		else if (const auto piece = nearClaw(CUPPINS)) grab(*piece, heading);
+		else {
+			const lemlib::Pose pose = chassis.getPose();
+			const tide::Point ahead = tide::toField(0, FRONT_BUMPER + 2, pose.theta);
+			driveOnto(spotted({pose.x + ahead.x, pose.y + ahead.y}));
+		}
 	}
 	claw.move_voltage(mv);
 	was = mv;
