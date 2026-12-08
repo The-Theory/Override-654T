@@ -104,11 +104,16 @@ struct Binding {
 	bool state   = false;       // Toggle state, or whether a hold motor is spinning
 	bool running = false;       // Macro in progress
 	int  step    = 0;           // Next altmacro routine
+	bool queued  = false;       // altmacro triggered while busy: next routine starts once this one returns
+	pros::task_t task = nullptr; // Thread of the running macro
 	bool armed   = false;       // Pressed, and not let go since
 	bool fired   = false;       // Already fired during this press
 	std::uint32_t pressedAt = 0; // When the input was last pressed [ms]
 	std::uint32_t firedAt   = 0; // When the binding last fired [ms]
 };
+
+// For an altmacro routine: true once its button is pressed again, so it can stop early
+inline bool stopAsked() { return pros::Task::notify_take(true, 0) > 0; }
 
 class Control {
 public:
@@ -211,11 +216,12 @@ private:
 	static void launch(Binding& self, std::function<void()> fn) {
 		self.running = true;
 		// New thread and run
-		pros::Task([&self, fn] {
+		pros::Task thread([&self, fn] {
 			// Code here won't disrupt driving, for example
 			fn();
 			self.running = false;
 		});
+		self.task = static_cast<pros::task_t>(thread);
 	}
 
 	/**
@@ -460,6 +466,7 @@ public:
 	/**
 	 * Routines run in order, one per trigger.
 	 * Loops back to the first after the last.
+	 * Triggering while one runs asks it to stop (stopAsked()) and starts the next as soon as it returns.
 	 */
 	Control& altmacro(std::initializer_list<std::function<void()>> routines) {
 		if (routines.size() == 0) return ctl;
@@ -467,7 +474,12 @@ public:
 		std::vector<std::function<void()>> list(routines);
 		// Saves this binding to run every update()
 		return ctl.add({input}, [*this, list](Binding& self) {
-			if (!triggered(self) || self.running) return;  // Skip unless triggered and free
+			if (triggered(self)) {
+				if (self.running) pros::c::task_notify(self.task);
+				self.queued = true;
+			}
+			if (!self.queued || self.running) return;  // Routines never overlap
+			self.queued = false;
 			const int turn = self.step;
 			self.step = (turn + 1) % list.size();  // Advance to the next routine
 			Control::launch(self, list[turn]);

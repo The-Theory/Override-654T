@@ -1,6 +1,7 @@
 #pragma once
 
 #include "robot.hpp"
+#include "tide/control.hpp"
 #include "tide/record.hpp"
 #include "tide/screen.hpp"
 #include <cmath>
@@ -11,7 +12,6 @@
 
 const int MIN_PICKUP_DISTANCE = 70;
 const int PICKUP_HEIGHT = 90;
-inline bool cancelPickup = false;
 
 // Claw control
 inline void stopClaw() 	{ claw.move_voltage(0);		 }
@@ -23,7 +23,7 @@ inline void trappedPickupMacro() {
 		controller.rumble(".");
 		openClaw();
 		pros::delay(15);
-		if (cancelPickup) {
+		if (tide::stopAsked()) {
 			stopClaw();
 			return;
 		}
