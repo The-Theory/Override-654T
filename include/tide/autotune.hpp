@@ -249,23 +249,30 @@ inline TuneResult autotune(const char* name, const Plant& plant, TuneSettings se
 struct FeedforwardSample { double t, mv, position; };	// [s], [mV], [plant units]
 
 /**
- * Least-squares fit of mv = kS·sign(v) + kV·v + kA·a over a run, with speed and
- * acceleration from central differences. No PROS calls, so it can be checked off-robot.
- * - Skips samples near standstill (friction there isn't kS), and coasting or braking ones,
+ * Least-squares fit of mv = kS·sign(v) + kV·v + kA·a over a run, integrated over each span of
+ * samples: ∫mv dt = kS·t + kV·Δposition + kA·Δv. No PROS calls, so it can be checked off-robot.
+ * - Integrated, not differenced twice: a V5 sensor read out of step with the loop repeats a
+ *   value now and then, and acceleration from second differences then is mostly noise, which
+ *   least squares answers with a kA near 0 (0.60 on the robot, 2026-12-01)
+ * - Skips spans near standstill (friction there isn't kS), and coasting or braking ones,
  *   where the motor isn't what drives the motion
  */
-inline Feedforward fitFeedforward(const std::vector<FeedforwardSample>& s, double minSpeed, int window = 5) {
+inline Feedforward fitFeedforward(const std::vector<FeedforwardSample>& s, double minSpeed, int window = 5, int span = 20) {
+	auto speed = [&](std::size_t i) { return (s[i + window].position - s[i - window].position) / (s[i + window].t - s[i - window].t); };
 	double m[3][4] = {};	// normal equations, augmented with the right side
-	for (std::size_t i = window; i + window < s.size(); i++) {
-		const double dt = s[i + window].t - s[i].t;
-		const double v  = (s[i + window].position - s[i - window].position) / (2 * dt);
-		const double a  = (s[i + window].position - 2 * s[i].position + s[i - window].position) / (dt * dt);
-		if (std::fabs(v) < minSpeed || v * s[i].mv <= 0) continue;
-		if (s[i - window].mv * s[i + window].mv <= 0) continue;	// Window spans a rest or the switch to another run
-		const double row[3] = {double((v > 0) - (v < 0)), v, a};
+	for (std::size_t a = window; a + span + window < s.size(); a++) {
+		const std::size_t b = a + span;
+		const double va = speed(a), vb = speed(b);
+		if (std::min(va * s[a].mv, vb * s[a].mv) <= 0 || std::min(std::fabs(va), std::fabs(vb)) < minSpeed) continue;
+		bool pushing = true;	// One push the whole span: no rest, no switch to another run
+		for (std::size_t i = a - window; i <= b + window; i++) pushing = pushing && s[i].mv * s[a].mv > 0;
+		if (!pushing) continue;
+		double impulse = 0;	// [mV·s] each mv holds until the next sample
+		for (std::size_t i = a; i < b; i++) impulse += s[i].mv * (s[i + 1].t - s[i].t);
+		const double row[3] = {(s[a].mv > 0 ? 1 : -1) * (s[b].t - s[a].t), s[b].position - s[a].position, vb - va};
 		for (int r = 0; r < 3; r++) {
 			for (int c = 0; c < 3; c++) m[r][c] += row[r] * row[c];
-			m[r][3] += row[r] * s[i].mv;
+			m[r][3] += row[r] * impulse;
 		}
 	}
 	// Gaussian elimination with partial pivoting

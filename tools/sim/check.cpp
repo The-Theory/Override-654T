@@ -8,6 +8,7 @@
 #include "world.hpp"
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
 #include <string>
 
 using namespace tide::dir;
@@ -91,6 +92,18 @@ void checkMounts() {
 // Drive model: each side's mv = stiction + (12000 - stiction) / topSpeed · (v + tau · a)
 Feedforward truth(double perSideSpeed);
 
+// A sensor read out of step with the loop: holds each value for periodMs, so some reads repeat
+tide::Plant stale(tide::Plant plant, std::uint32_t periodMs) {
+	auto held  = std::make_shared<std::pair<std::uint32_t, double>>(0, NAN);
+	auto fresh = plant.measure;
+	plant.measure = [=] {
+		const std::uint32_t now = pros::millis();
+		if (std::isnan(held->second) || now - held->first >= periodMs) *held = {now, fresh()};
+		return held->second;
+	};
+	return plant;
+}
+
 void checkFeedforward(const char* what, const tide::Plant& plant, double perSideSpeed) {
 	sim::World& w = sim::world();
 	const double kV = truth(perSideSpeed).kV;
@@ -112,6 +125,7 @@ void checkFeedforwards() {
 	const double degToSide = w.trackWidth / 2 * std::numbers::pi / 180;	// side speed per deg/s spinning
 	checkFeedforward("lateral", tide::lateralPlant(leftMotors, rightMotors, tracking, WHEEL), 1);
 	checkFeedforward("angular", tide::angularPlant(leftMotors, rightMotors, imu), degToSide);
+	checkFeedforward("stale", stale(tide::lateralPlant(leftMotors, rightMotors, tracking, WHEEL), 15), 1);	// every other read repeats
 	w.driveTau = 0.4;	// Heavier robot, as with a lift up: only kA should move
 	checkFeedforward("heavy", tide::lateralPlant(leftMotors, rightMotors, tracking, WHEEL), 1);
 	w.driveTau = 0.25;
