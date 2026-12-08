@@ -140,13 +140,21 @@ tide::Recorder recorder(odom, chassis, {
 	{"toggle", [] { return double(activeToggle.get_voltage() > 0); }, [](double on) { spinToggle = on > 0.5; }},
 });
 
+// Back squared on the Q1 Toggle's wall and the pose set there, the same way for a recording and its
+// replay: a start crooked by even a degree turns the whole path
+void squareOnQ1() {
+	const tide::Point start = flushOn(toggle::Q1);
+	chassis.setPose(start.x, start.y, backTo(toggle::Q1));	// Roughly there before the push
+	odom.pushUntilStall(-SQUARE_MV, 800, 150);
+	chassis.setPose(start.x, start.y, backTo(toggle::Q1));	// Exactly, now squared: the push turned a crooked start straight
+}
+
 void toggleRecording() {
 	if (recorder.recording()) {
 		recorder.stop();
 		return;
 	}
-	const tide::Point start = flushOn(toggle::Q1);	// Driver Skills starts where the Skills auton does
-	chassis.setPose(start.x, start.y, backTo(toggle::Q1));
+	squareOnQ1();	// Driver Skills starts where the Skills auton does
 	recorder.start("skills");
 }
 
@@ -212,12 +220,9 @@ void skillsAuton(tide::Alliance) {
 	chassis.moveToPoint(0, 0, 1500, {}, false);
 }
 
-// The last driver recording, played back from the Skills start; squares on the Toggle first, since a
-// crooked setup would bend the whole path
+// The last driver recording, played back from the Skills start
 void replayAuton(tide::Alliance) {
-	const tide::Point start = flushOn(toggle::Q1);
-	chassis.setPose(start.x, start.y, backTo(toggle::Q1));
-	odom.pushUntilStall(-SQUARE_MV, 800, 150);
+	squareOnQ1();
 	replayClawWas = CLAW_CLOSE_MV;
 	recorder.replay("skills");
 }
