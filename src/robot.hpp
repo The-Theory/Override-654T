@@ -51,7 +51,7 @@ inline pros::Distance	clawDistance(4);
 
 // Mechanisms
 inline pros::Motor 		activeToggle(-17, pros::MotorGearset::green);
-inline pros::Motor 		claw(-18, pros::MotorGearset::green);
+inline pros::Motor 		claw(18, pros::MotorGearset::green);
 inline pros::MotorGroup winchMotors({21, -20, -19}, pros::MotorGearset::blue);
 
 #pragma endregion

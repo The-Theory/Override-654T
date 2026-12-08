@@ -15,8 +15,8 @@ inline bool cancelPickup = false;
 
 // Claw control
 inline void stopClaw() 	{ claw.move_voltage(0);		 }
-inline void closeClaw() { claw.move_voltage(12000);  }
-inline void openClaw() 	{ claw.move_voltage(-12000); }
+inline void closeClaw() { claw.move_voltage(-12000);  }
+inline void openClaw() 	{ claw.move_voltage(12000); }
 
 inline void trappedPickupMacro() {
 	while (clawDistance.get_distance() > MIN_PICKUP_DISTANCE) {
