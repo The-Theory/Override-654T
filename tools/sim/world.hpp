@@ -15,6 +15,7 @@
 #include <string>
 #include <thread>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #ifdef __EMSCRIPTEN__
@@ -37,13 +38,20 @@ class Scheduler {
 public:
 	std::uint32_t now = 0;	// [ms]
 
-	void spawn(std::function<void()> fn) {
+	// Returns the task's handle, for notify()
+	void* spawn(std::function<void()> fn) {
 		auto task = std::make_unique<Task>();
 		task->wake = now;
 		task->fn = std::move(fn);
-		start(task.get());
+		Task* handle = task.get();
+		start(handle);
 		tasks.push_back(std::move(task));
+		return handle;
 	}
+
+	// PROS task notifications: a count per task, which the task takes for itself
+	void notify(void* task) { notes[task]++; }
+	std::uint32_t take() { return std::exchange(notes[current], 0); }
 
 	// From inside a task
 	void delay(std::uint32_t ms) {
@@ -71,6 +79,7 @@ private:
 	struct Task;
 	std::vector<std::unique_ptr<Task>> tasks;
 	Task* current = nullptr;
+	std::map<const void*, std::uint32_t> notes;
 
 	static void body(Task* t) {
 		t->fn();

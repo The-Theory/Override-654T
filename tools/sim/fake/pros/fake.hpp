@@ -20,10 +20,16 @@ namespace pros {
 inline void delay(std::uint32_t ms) { sim::world().sched.delay(ms); }
 inline std::uint32_t millis() { return sim::world().sched.now; }
 
+using task_t = void*;
+
 class Task {
 public:
 	template <class F>
-	Task(F&& fn, const char* = "") { sim::world().sched.spawn(std::function<void()>(std::forward<F>(fn))); }
+	Task(F&& fn, const char* = "") : handle(sim::world().sched.spawn(std::function<void()>(std::forward<F>(fn)))) {}
+
+	explicit operator task_t() const { return handle; }
+	// ponytail: always clears, as notify_take(true, 0); count down if a caller passes false
+	static std::uint32_t notify_take(bool, std::uint32_t) { return sim::world().sched.take(); }
 
 	static void delay(std::uint32_t ms) { pros::delay(ms); }
 	static void delay_until(std::uint32_t* prev, std::uint32_t delta) {
@@ -31,7 +37,17 @@ public:
 		const std::uint32_t now = millis();
 		pros::delay(*prev > now ? *prev - now : 0);
 	}
+
+private:
+	task_t handle;
 };
+
+namespace c {
+inline std::uint32_t task_notify(task_t task) {
+	sim::world().sched.notify(task);
+	return 1;
+}
+}
 
 // Only one task runs at a time
 struct Mutex {
