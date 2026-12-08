@@ -101,6 +101,15 @@ ctl.when(R).bidir(intakeMotor);
 
 **Tide** understands `R` as representing the `R1` and `R2` pair, meaning we don't have to worry about any of that logic.
 
+`hold` and `toggle` also take a `bool`, for modes another task reads:
+
+```cpp
+ctl.when(R2).hold(spinOverride)                           // true while R2 is held
+   .when(Y).toggle(autoAim, competition::is_connected()); // Y flips it, starting on in a match
+```
+
+Both write the flag every update, so a test auton that changes it gets it put back.
+
 
 
 

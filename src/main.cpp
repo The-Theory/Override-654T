@@ -28,18 +28,15 @@ void autonomous() {
 ////////////////////////////////////////////////////////////////
 
 void opcontrol() {
-	// Without field control the program starts here, so a Toggle set up for an auton test waits for Y
-	const bool flipFromStart = pros::competition::is_connected();
-
 	tide::Control ctlr(controller);
-	ctlr.when(L).bidir(winch)
-		.when(X).macro(closeClaw)
-		.when(R1).altmacro(trappedPickupMacro, scoreMacro)
-		.when(LEFT).run(autonomous)
-		.when(RIGHT).run(tide::screen::runTuner)
-		.when(Y).toggle([=](bool pressed) { autoFlip = pressed != flipFromStart; })	// Y switches auto flipping
-		.when(B).run(toggleRecording)	// From the Skills start: records a driver run to replay as an auton
-		.on([&] { spinToggle = ctlr.held(R2); });
+	ctlr.when(L).bidir(winch)												// L1/L2 controls winch
+		.when(X).macro(closeClaw)											// X Closes claw
+		.when(R1).altmacro(trappedPickupMacro, scoreMacro)					// R1 goes between pickup and score
+		.when(LEFT).run(autonomous)											// Left tests auton
+		.when(RIGHT).run(tide::screen::runTuner)							// Right runs tuner
+		.when(Y).toggle(autoFlip, pros::competition::is_connected())		// Y toggles auto-flip, on from the start in a match
+		.when(B).run(toggleRecording)										// B toggles recording
+		.when(R2).hold(spinToggle);											// R2 manually spins toggles
 
 	while (true) {
 		ctlr.update();

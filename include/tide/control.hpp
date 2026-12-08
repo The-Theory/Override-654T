@@ -403,9 +403,20 @@ public:
 		const int voltage = Control::checkVoltage(mv);
 		// Saves this binding to run every update()
 		return ctl.add({input}, [*this, &motor, voltage](Binding& self) {
-			const bool spin = holding(self);
-			if (spin && !self.state) buzz();                 // Rumble as the motor starts
-			Control::drive(motor, self, spin ? voltage : 0); // Spin while held, stop once after
+			Control::drive(motor, self, holding(self) ? voltage : 0); // Spin while held, stop once after
+		});
+	}
+
+	/**
+	 * Flag is true while button is held, false otherwise.
+	 * Set every update, so code changing it in between is overwritten.
+	 * Uses heldFor(), onlyIf() and rumble(), other modifiers don't apply.
+	 * - Useful for driver overrides read by another task.
+	 */
+	Control& hold(bool& flag) {
+		// Saves this binding to run every update()
+		return ctl.add({input}, [*this, &flag](Binding& self) {
+			flag = self.state = holding(self);
 		});
 	}
 
@@ -421,16 +432,25 @@ public:
 	}
 
 	/**
-	 * New trigger toggles state.
+	 * New trigger toggles state, which begins as start.
 	 * Inputted function is run every update with the toggle state.
 	 * - Useful for pneumatics.
 	 */
-	Control& toggle(std::function<void(bool)> fn) {
+	Control& toggle(std::function<void(bool)> fn, bool start = false) {
 		// Saves this binding to run every update()
-		return ctl.add({input}, [*this, fn](Binding& self) {
+		return ctl.add({input}, [*this, fn, start](Binding& self) {
 			if (triggered(self)) self.state = !self.state; // On trigger, invert state
-			fn(self.state);                                // Call function every time with state
+			fn(self.state != start);                       // Call function every time with state
 		});
+	}
+
+	/**
+	 * New trigger flips flag, which begins as start.
+	 * Set every update, so code changing it in between is put back.
+	 * - Useful for driver modes read by another task.
+	 */
+	Control& toggle(bool& flag, bool start = false) {
+		return toggle([&flag](bool on) { flag = on; }, start);
 	}
 
 	/**
@@ -550,12 +570,13 @@ private:
 		return true;
 	}
 
-	// True while hold() should spin, once heldFor() and onlyIf() agree
+	// True while hold() should be on, once heldFor() and onlyIf() agree; rumbles as it turns on
 	bool holding(Binding& self) const {
 		track(self);
-		if (!ctl.held(input)) return false;
-		if (minHold > 0 && (!self.armed || heldTime(self) < minHold)) return false;
-		return allows();
+		const bool waiting = minHold > 0 && (!self.armed || heldTime(self) < minHold);
+		const bool on = ctl.held(input) && !waiting && allows();
+		if (on && !self.state) buzz();
+		return on;
 	}
 };
 
