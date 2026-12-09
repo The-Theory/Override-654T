@@ -27,6 +27,7 @@ enum GoalKind { RED_GOAL, BLUE_GOAL, NEUTRAL, MIDFIELD };
 
 constexpr double PIN_R  = 1.55;	// [in] flange radius
 constexpr double CUP_R  = 1.58;
+constexpr double GOAL_BODY_R = 2.8;	// [in] what a distance beam hits; an Alliance Goal's base is 5.61 wide, the others guessed alike
 constexpr double GOAL_R = 1;	// [in] how close to a Goal's center a release has to be to stack there; an inch off misses on the robot
 
 struct Piece {
@@ -222,6 +223,22 @@ public:
 
 	// Claw sensor reading [mm]: the surface of the nearest standing piece in its beam, a cone out of the
 	// mouth the way the claw faces. ponytail: pieces only, no walls or robots; nothing past 24"
+	// How far a distance beam from (sx, sy) along unit (dx, dy) goes before a Goal or a standing piece [in]
+	double beamHits(double sx, double sy, double dx, double dy) const {
+		double hit = INFINITY;
+		auto circle = [&](double cx, double cy, double r) {
+			const double along = (cx - sx) * dx + (cy - sy) * dy, across = (cx - sx) * dy - (cy - sy) * dx;
+			if (std::fabs(across) < r) {
+				const double t = along - std::sqrt(r * r - across * across);
+				if (t > 0) hit = std::min(hit, t);
+			}
+		};
+		for (const Goal& g : goals) circle(g.x, g.y, GOAL_BODY_R);
+		for (const Piece& p : pieces)
+			if (p.free() && !p.lying) circle(p.x, p.y, p.radius());
+		return hit;
+	}
+
 	std::int32_t clawSensor(const World& w, int port) const {
 		if (port != robot.claw.sensor) return -1;
 		constexpr double CONE = 10;	// [deg] half-angle; guess
@@ -478,6 +495,7 @@ inline void start(World& w) {
 	w.game = [&w] { field.step(w, 0.001); };
 	w.optical = [&w](int port) { return field.optical(w, port); };
 	w.pieceDistance = [&w](int port) { return field.clawSensor(w, port); };
+	w.clutter = [](double sx, double sy, double dx, double dy) { return field.beamHits(sx, sy, dx, dy); };
 }
 
 #pragma endregion

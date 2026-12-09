@@ -95,6 +95,6 @@ away from the robot (blue).
 ## Doesn't model
 Sideways slide (the robot is all omni), battery sag over a run, motor heat, how the real drive responds (`driveTau` and
 `driveStiction` are guesses; `--noise` only varies them), opponents, or the brain screen. For game pieces it doesn't model collisions with Goals,
-pieces tipping over, distance sensors other than the claw's seeing pieces, a Cup's orientation (every stacked Pin shows its
+pieces tipping over, a robot's distance beam stopping on a lying Pin, a Cup's orientation (every stacked Pin shows its
 top half) or the auton bonus. The winch gearing and gravity, the footprint, and the
 claw's reach, height and preload in `src/sim.hpp` are guesses.

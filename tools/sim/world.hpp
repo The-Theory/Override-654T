@@ -265,6 +265,7 @@ public:
 	std::function<void()> game;	// after each physics ms
 	std::function<std::pair<double, std::int32_t>(int port)> optical;	// hue [deg], proximity 0-255
 	std::function<std::int32_t(int port)> pieceDistance;	// [mm] to a piece, or -1 if that port doesn't see pieces
+	std::function<double(double sx, double sy, double dx, double dy)> clutter;	// [in] a beam from (sx, sy) along (dx, dy) goes before hitting a Goal or piece
 
 	std::vector<Frame> frames;
 	std::vector<std::pair<double, std::string>> events;
@@ -336,6 +337,7 @@ public:
 		if (dy > 1e-9)  hit = std::min(hit, ( halfField - sy) / dy);
 		if (dy < -1e-9) hit = std::min(hit, (-halfField - sy) / dy);
 		for (const Block& b : blocks) hit = std::min(hit, rayHit(b, sx, sy, dx, dy));
+		if (clutter) hit = std::min(hit, clutter(sx, sy, dx, dy));
 		const double mm = (hit * distanceScale + gauss(distanceNoise)) * 25.4;
 		return mm > 2000 ? 9999 : std::lround(mm);
 	}
