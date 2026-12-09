@@ -245,7 +245,7 @@ public:
 	double trackingDiameter = 2, trackingOffset = 0;	// [in] + right of center
 	double imuDrift = 0;			// [deg/s]
 	double wheelScale = 1;			// tracking wheel's real diameter over the configured one
-	double noise = 0;				// --noise: scales shake()'s random friction and sensor errors; 1 is a guess at a real robot
+	double noise = 1;				// --noise: scales shake()'s random friction and sensor errors; 1 is a guess at a real robot, 0 runs clean
 
 	// Field Elements standing on the tiles, like Loaders: the robot stops on them and so do distance beams
 	struct Block { double minX, maxX, minY, maxY; };

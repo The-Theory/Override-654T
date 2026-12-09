@@ -19,8 +19,8 @@ Options go straight to the binary: `tools/sim/out/sim X --blue --time 60000` (sk
 - `--distance-scale k`: distance sensors read k times the true range; `--jitter in [--seed n]`: Cup + Pin
   spots land up to that far off their nominal spot
 - `--imu-drift deg/s`, `--wheel-scale k` (tracking wheel really k times its configured size): odom drift, for MCL
-- `--noise k [--seed n]`: random friction and sensor error, drawn per seed and printed at the start. At k = 1 (a guess
-  at a real robot) each side's friction is off by σ 10% and top speed by 3%, each tile's friction by 15%, `driveTau`
+- `--noise k [--seed n]`: random friction and sensor error, drawn per seed and printed at the start; on at k = 1 unless
+  `--noise 0` runs clean. At k = 1 (a guess at a real robot) each side's friction is off by σ 10% and top speed by 3%, each tile's friction by 15%, `driveTau`
   by 15%, the tracking wheel's size by 0.5% plus 1% slip that comes and goes, the IMU drifts σ 0.02°/s, and distance
   sensors are 1% off with 0.4 in of noise per reading. k scales every σ
 - Environment: `NO_MCL=1` runs without MCL; `SIM_FF=1` uses the sim's own feedforward in place of the real
