@@ -228,12 +228,12 @@ public:
 		turnTo(start.theta - sweep);
 		stopMotions();
 
-		struct Reading { double theta, dist; };
+		struct Reading { lemlib::Pose pose; double dist; };
 		std::vector<Reading> seen;
 		drive(SWEEP_MV, -SWEEP_MV);	// Clockwise
 		const std::uint32_t t0 = pros::millis();
 		while (lemlib::angleError(start.theta + sweep, chassis.getPose().theta, false) > 0 && pros::millis() - t0 < 3000) {
-			seen.push_back({chassis.getPose().theta, inches(mount.sensor)});
+			seen.push_back({chassis.getPose(), inches(mount.sensor)});
 			pros::delay(20);
 		}
 		drive(0, 0);
@@ -245,11 +245,11 @@ public:
 			double nearest = seen[i].dist;
 			while (j + 1 < seen.size() && !std::isnan(seen[j + 1].dist) && std::fabs(seen[j + 1].dist - seen[j].dist) < SCAN_JUMP)
 				nearest = std::min(nearest, seen[++j].dist);
-			// Middle of the run is straight at it; turning in place, the center stays at start
-			const double theta = seen[(i + j) / 2].theta;
-			const Point sensorAt = toField(mount.right, mount.forward, theta);
-			const Point beam = toField(0, nearest + radius, theta + mount.facing);
-			objects.push_back({start.x + sensorAt.x + beam.x, start.y + sensorAt.y + beam.y});
+			// Middle of the run is straight at it. From the pose then, not at the start: MCL and the turn move it
+			const lemlib::Pose at = seen[(i + j) / 2].pose;
+			const Point sensorAt = toField(mount.right, mount.forward, at.theta);
+			const Point beam = toField(0, nearest + radius, at.theta + mount.facing);
+			objects.push_back({at.x + sensorAt.x + beam.x, at.y + sensorAt.y + beam.y});
 			i = j;
 		}
 		return objects;
