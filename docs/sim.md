@@ -23,8 +23,9 @@ Options go straight to the binary: `tools/sim/out/sim X --blue --time 60000` (sk
   `--noise 0` runs clean. At k = 1 (a guess at a real robot) each side's friction is off by σ 10% and top speed by 3%, each tile's friction by 15%, `driveTau`
   by 15%, the tracking wheel's size by 0.5% plus 1% slip that comes and goes, the IMU drifts σ 0.02°/s, and distance
   sensors are 1% off with 0.4 in of noise per reading, and sideways grip (below) by 20%. k scales every σ
-- Environment: `NO_MCL=1` runs without MCL; `SIM_FF=1` uses the sim's own feedforward in place of the real
-  robot's, which don't match the sim's motors, so scores compare fairly
+- Environment: `NO_MCL=1` runs without MCL
+- The drive responds the way the robot's measured feedforward in `robot.hpp` says: friction kS, response time kA/kV,
+  top speed and a track width that includes turning scrub, all from it, so what differs is `--noise`'s
 - `--tune "<Tune page name>" [--start x y heading]`: runs a tuner on the sim robot instead of an auton,
   set down mid-field or at --start
 - `--record name`: records the auton like a driver run, to `tools/sim/out/usd/name.txt` (the sim's SD card)
@@ -95,8 +96,7 @@ away from the robot (blue).
   Toggle owns its yellow halves; the Midfield Goal's go to red while our robot is in Midfield.
 
 ## Doesn't model
-Battery sag over a run, motor heat, how the real drive responds (`driveTau` and
-`driveStiction` are guesses; `--noise` only varies them), opponents, or the brain screen. For game pieces it doesn't model collisions with Goals,
+Battery sag over a run, motor heat, turning scrub (turning in place takes more than kS), opponents, or the brain screen. For game pieces it doesn't model collisions with Goals,
 pieces tipping over, a robot's distance beam stopping on a lying Pin, a Cup's orientation (every stacked Pin shows its
 top half) or the auton bonus. The winch gearing and gravity, the footprint, and the
 claw's reach, height and preload in `src/sim.hpp` are guesses.

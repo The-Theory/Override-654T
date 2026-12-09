@@ -19,11 +19,18 @@ inline void simRobot(sim::World& w) {
 	for (const tide::DistanceMount& m : odom.getMounts()) w.mounts[m.sensor.get_port()] = {m.right, m.forward, m.facing};
 
 	w.lateralGrip = 80;	// [in/s²] guess: all omni, so only the rollers' friction holds a curve
-	w.liftTau = 0.1;	// Guess: a raised cascade slows the drive's response this much
 
-	// The sim's own FF runs (sim --tune "FF down" / "FF up"), until robot.hpp has the real robot's
+	// The drive responds the way the robot's measured feedforward says it does, so what's left
+	// between the two is --noise's. Until robot.hpp has it, the sim's own (sim --tune "FF down" / "FF up")
 	tide::OdomSettings& s = odom.getSettings();
-	if (!s.lateral.measured() || std::getenv("SIM_FF")) {	// SIM_FF: the sim's own, which match its plant
+	if (s.lateral.measured() && s.angular.measured()) {
+		w.driveStiction = s.lateral.kS;
+		w.driveTau      = s.lateral.kA / s.lateral.kV;
+		w.topSpeed      = (12000 - s.lateral.kS) / s.lateral.kV;
+		w.trackWidth    = 2 * s.angular.kV / s.lateral.kV * 180 / std::numbers::pi;	// Turning scrubs, so wider than the tape says
+		w.liftTau       = std::max(0.0, s.lateralLoaded.kA / s.lateralLoaded.kV - w.driveTau);
+	} else {
+		w.liftTau = 0.1;	// Guess: a raised cascade slows the drive's response this much
 		s.lateral       = {1205, 166.49, 41.66};
 		s.lateralLoaded = {1205, 166.49, 58.24};
 		s.angular       = {1205, 16.59, 4.15};

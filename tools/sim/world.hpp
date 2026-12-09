@@ -240,6 +240,7 @@ public:
 	double liftTau  = 0;			// [s] added to driveTau with the first joint at its top: a raised lift is more inertia
 	double driveStiction = 1200;	// [mV] friction eats this much of a side's voltage, so less doesn't move it
 	double trackWidth = 12, wheelDiameter = 3.25, wheelRpm = 450;
+	double topSpeed = 0;			// [in/s] at 12 V with no friction; 0 takes it from wheelRpm and wheelDiameter
 	std::vector<std::int8_t> left, right;
 	int    trackingPort = 0;
 	double trackingDiameter = 2, trackingOffset = 0;	// [in] + right of center
@@ -349,7 +350,7 @@ public:
 	// One millisecond of physics
 	void step() {
 		constexpr double DT = 0.001;
-		const double inPerSec = wheelRpm / 60 * std::numbers::pi * wheelDiameter;
+		const double inPerSec = topSpeed > 0 ? topSpeed : wheelRpm / 60 * std::numbers::pi * wheelDiameter;
 
 		const double h0 = theta;
 		const double x0 = x, y0 = y;

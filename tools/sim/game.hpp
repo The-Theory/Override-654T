@@ -370,9 +370,10 @@ private:
 			}
 			if (!held.empty()) w.event("claw picked up %s", pin && cup ? "Pin in Cup" : pin ? "Pin" : "Cup");
 		} else if (!held.empty() && robot.claw.release()) {
-			Goal* onto = nullptr;
+			Goal* near = nullptr;
 			for (Goal& g : goals)
-				if (std::hypot(g.x - at.x, g.y - at.y) < GOAL_R) onto = &g;
+				if (!near || std::hypot(g.x - at.x, g.y - at.y) < std::hypot(near->x - at.x, near->y - at.y)) near = &g;
+			Goal* onto = near && std::hypot(near->x - at.x, near->y - at.y) < GOAL_R ? near : nullptr;
 			// Pin first, so a Cup carried with it sits on top
 			std::stable_sort(held.begin(), held.end(), [&](int a, int b) { return !pieces[a].cup && pieces[b].cup; });
 			for (int i : held) {
@@ -381,6 +382,8 @@ private:
 			}
 			held.clear();
 			if (onto) w.event("claw stacked on %s", onto->name);
+			else if (near) w.event("claw dropped on the tiles, %.1f in from %s (odom %.1f in, %.1f deg off)", std::hypot(near->x - at.x, near->y - at.y),
+								   near->name, std::hypot(w.x - w.odomX, w.y - w.odomY), std::remainder(w.odomTheta - w.theta, 360.0));
 			else w.event("claw dropped on the tiles");
 		}
 	}
