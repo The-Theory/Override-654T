@@ -10,7 +10,8 @@
 #pragma region Body ////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////
 
-const int MIN_PICKUP_DISTANCE = 70;
+const double PICKUP_SEATED = 2;		// [in] claw sensor reading when a piece is fully in; guess, tune at a crawl
+const double CLAW_CLOSE_S  = 0.15;	// [s] claw takes to shut; guess, raise if fast pickups still close late
 const int PICKUP_HEIGHT = 110;
 
 // Claw control. Flip CLAW_CLOSE_MV, not the calls, if the motor's direction changes: replay and the sim read it
@@ -22,8 +23,15 @@ inline void stopClaw() 	{ claw.move_voltage(0);		 }
 inline void closeClaw() { claw.move_voltage(CLAW_CLOSE_MV);  }
 inline void openClaw() 	{ claw.move_voltage(-CLAW_CLOSE_MV); }
 
+// Closes early by how far the robot drives in while the claw shuts, so it lands on a seated piece at any speed
+inline bool pieceSeatsByClose(tide::Odom::Speeds& speed) {
+	speed.update(chassis.getPose());
+	return tide::Odom::inches(clawDistance) <= PICKUP_SEATED + std::max(0.0, speed.v) * CLAW_CLOSE_S;
+}
+
 inline void trappedPickupMacro() {
-	while (clawDistance.get_distance() > MIN_PICKUP_DISTANCE) {
+	tide::Odom::Speeds speed;
+	while (!pieceSeatsByClose(speed)) {
 		controller.rumble(".");
 		openClaw();
 		pros::delay(15);
