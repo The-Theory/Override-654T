@@ -19,6 +19,10 @@ Options go straight to the binary: `tools/sim/out/sim X --blue --time 60000` (sk
 - `--distance-scale k`: distance sensors read k times the true range; `--jitter in [--seed n]`: Cup + Pin
   spots land up to that far off their nominal spot
 - `--imu-drift deg/s`, `--wheel-scale k` (tracking wheel really k times its configured size): odom drift, for MCL
+- `--noise k [--seed n]`: random friction and sensor error, drawn per seed and printed at the start. At k = 1 (a guess
+  at a real robot) each side's friction is off by σ 10% and top speed by 3%, each tile's friction by 15%, `driveTau`
+  by 15%, the tracking wheel's size by 0.5% plus 1% slip that comes and goes, the IMU drifts σ 0.02°/s, and distance
+  sensors are 1% off with 0.4 in of noise per reading. k scales every σ
 - Environment: `NO_MCL=1` runs without MCL; `SIM_FF=1` uses the sim's own feedforward in place of the real
   robot's, which don't match the sim's motors, so scores compare fairly
 - `--tune "<Tune page name>" [--start x y heading]`: runs a tuner on the sim robot instead of an auton,
@@ -26,6 +30,8 @@ Options go straight to the binary: `tools/sim/out/sim X --blue --time 60000` (sk
 - `--record name`: records the auton like a driver run, to `tools/sim/out/usd/name.txt` (the sim's SD card)
 - `make -C tools/sim robust AUTON=Replay ARGS="--time 60000"`: an auton over a grid of those; every line should score the same. Skills and Replay need `--time 60000` (the default is the 15 s auton period).
   `ARGS="--time 60000"` passes options through, for Skills
+- `make -C tools/sim noisy AUTON=Replay ARGS="--time 60000"`: an auton over 20 seeds of `--noise 1`; `NOISE=2`,
+  `SEEDS=50` change those
 
 ## In the browser
 ```bash
@@ -87,8 +93,8 @@ away from the robot (blue).
   Toggle owns its yellow halves; the Midfield Goal's go to red while our robot is in Midfield.
 
 ## Doesn't model
-Wheel slip, battery sag, motor heat, how the real drive responds (`driveTau` and `driveStiction` are guesses), sensor
-noise, opponents, or the brain screen. For game pieces it doesn't model collisions with Goals,
+Sideways slide (the robot is all omni), battery sag over a run, motor heat, how the real drive responds (`driveTau` and
+`driveStiction` are guesses; `--noise` only varies them), opponents, or the brain screen. For game pieces it doesn't model collisions with Goals,
 pieces tipping over, distance sensors other than the claw's seeing pieces, a Cup's orientation (every stacked Pin shows its
 top half) or the auton bonus. The winch gearing and gravity, the footprint, and the
 claw's reach, height and preload in `src/sim.hpp` are guesses.

@@ -76,7 +76,7 @@ void writeSvg(const fs::path& file, const fs::path& field, const sim::World& w) 
 ////////////////////////////////////////////////////////////////
 
 // sim [auton] [--blue] [--time ms] [--out dir] [--field field.svg] [--setup right back dheading]
-//     [--distance-scale k] [--jitter in] [--seed n] [--record name], sim --tune <Tune page name> [--start x y heading], or sim --list for auton names
+//     [--distance-scale k] [--jitter in] [--noise k] [--seed n] [--record name], sim --tune <Tune page name> [--start x y heading], or sim --list for auton names
 int main(int argc, char** argv) {
 	std::string auton, tune, record, outDir = "out", field;
 	double start[3] = {0, 0, 0};	// --tune: where the robot sits [in, in, deg]
@@ -99,6 +99,7 @@ int main(int argc, char** argv) {
 		else if (arg == "--wheel-scale" && i + 1 < argc) sim::world().wheelScale = std::stod(argv[++i]);
 		else if (arg == "--jitter" && i + 1 < argc) sim::game::field.jitter = std::stod(argv[++i]);
 		else if (arg == "--seed" && i + 1 < argc) sim::game::field.seed = std::stoul(argv[++i]);
+		else if (arg == "--noise" && i + 1 < argc) sim::world().noise = std::stod(argv[++i]);
 		else if (arg == "--tune" && i + 1 < argc) tune = argv[++i];
 		else if (arg == "--record" && i + 1 < argc) record = argv[++i];
 		else if (arg == "--start" && i + 3 < argc) {
@@ -112,6 +113,7 @@ int main(int argc, char** argv) {
 
 	sim::World& w = sim::world();
 	simRobot(w);
+	w.shake(sim::game::field.seed);
 	if (const auto it = sim::game::matchLoads.find(auton); it != sim::game::matchLoads.end()) sim::game::field.loads = it->second;
 	sim::game::field.blue = blue;
 	sim::game::start(w);

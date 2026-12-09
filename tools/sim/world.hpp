@@ -12,6 +12,7 @@
 #include <memory>
 #include <mutex>
 #include <numbers>
+#include <random>
 #include <string>
 #include <thread>
 #include <tuple>
@@ -244,6 +245,7 @@ public:
 	double trackingDiameter = 2, trackingOffset = 0;	// [in] + right of center
 	double imuDrift = 0;			// [deg/s]
 	double wheelScale = 1;			// tracking wheel's real diameter over the configured one
+	double noise = 0;				// --noise: scales shake()'s random friction and sensor errors; 1 is a guess at a real robot
 
 	// Field Elements standing on the tiles, like Loaders: the robot stops on them and so do distance beams
 	struct Block { double minX, maxX, minY, maxY; };
@@ -284,6 +286,27 @@ public:
 
 	double imu() const { return theta + imuOffset + imuDrift * sched.now / 1000.0; }
 
+	// Draws this run's friction and sensor errors from seed, each σ times noise; after the robot's config, which it scales
+	void shake(unsigned seed) {
+		if (noise <= 0) return;
+		rng.seed(seed);
+		auto off = [&](double sigma) { return std::normal_distribution<double>(0, sigma * noise)(rng); };
+		for (int side = 0; side < 2; side++) {
+			sideGrip[side]     = 1 + off(0.10);	// worn wheels, a rubbing gear
+			sideStrength[side] = 1 + off(0.03);	// motor to motor
+		}
+		for (auto& row : tileGrip)
+			for (double& g : row) g = 1 + off(0.15);	// tiles differ, and so do their seams
+		driveTau      *= 1 + off(0.15);
+		wheelScale    *= 1 + off(0.005);
+		imuDrift      += off(0.02);
+		distanceScale *= 1 + off(0.01);
+		distanceNoise  = 0.4 * noise;
+		slipNoise      = 0.01 * noise;
+		std::printf("Noise %g seed %u: grip L %.2f R %.2f, strength L %.2f R %.2f, driveTau %.2f s, wheel x%.4f, IMU %+.3f deg/s, distance x%.3f\n",
+					noise, seed, sideGrip[0], sideGrip[1], sideStrength[0], sideStrength[1], driveTau, wheelScale, imuDrift, distanceScale);
+	}
+
 	void event(const char* fmt, ...) {
 		char text[160];
 		va_list args;
@@ -313,7 +336,7 @@ public:
 		if (dy > 1e-9)  hit = std::min(hit, ( halfField - sy) / dy);
 		if (dy < -1e-9) hit = std::min(hit, (-halfField - sy) / dy);
 		for (const Block& b : blocks) hit = std::min(hit, rayHit(b, sx, sy, dx, dy));
-		const double mm = hit * 25.4 * distanceScale;
+		const double mm = (hit * distanceScale + gauss(distanceNoise)) * 25.4;
 		return mm > 2000 ? 9999 : std::lround(mm);
 	}
 
@@ -324,8 +347,8 @@ public:
 
 		const double h0 = theta;
 		const double x0 = x, y0 = y;
-		const double vl = sideSpeed(left, vL, inPerSec, DT);
-		const double vr = sideSpeed(right, vR, inPerSec, DT);
+		const double vl = sideSpeed(0, left, vL, inPerSec, DT);
+		const double vr = sideSpeed(1, right, vR, inPerSec, DT);
 		const double omega = (vl - vr) / trackWidth;	// [rad/s] clockwise
 		theta += omega * DT * 180 / std::numbers::pi;
 		const double mid = toRad((h0 + theta) / 2);
@@ -344,7 +367,9 @@ public:
 
 		if (trackingPort) {
 			Rotation& r = rotation(trackingPort);
-			const double travel = forward - trackingOffset * dTheta;
+			// Slip comes and goes over a couple of seconds rather than per ms, where it would average out
+			slip += -slip * DT / SLIP_TAU + gauss(slipNoise * std::sqrt(2 * DT / SLIP_TAU));
+			const double travel = (forward - trackingOffset * dTheta) * (1 + slip);
 			const double delta = travel / (std::numbers::pi * trackingDiameter * wheelScale) * 36000;
 			r.centideg += delta;
 			r.velocity = delta / DT;
@@ -361,6 +386,18 @@ public:
 
 private:
 	double vL = 0, vR = 0;	// [in/s]
+
+	// shake()'s draws; all neutral without --noise
+	static constexpr double SLIP_TAU = 2;	// [s] how long a stretch of tracking wheel slip lasts
+	std::mt19937 rng;
+	double sideGrip[2] = {1, 1}, sideStrength[2] = {1, 1};	// left, right: friction and top speed factors
+	double tileGrip[6][6] = {{1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1}, {1, 1, 1, 1, 1, 1}};
+	double distanceNoise = 0;	// [in] σ per reading
+	double slipNoise = 0;		// σ of the tracking wheel's slip, as a fraction of its travel
+	double slip = 0;
+
+	double gauss(double sigma) { return sigma > 0 ? std::normal_distribution<double>(0, sigma)(rng) : 0; }
+	int tile(double at) const { return std::clamp(int((at + halfField) / (2 * halfField) * 6), 0, 5); }
 
 	static double tau(Brake b, int mv, double running) {
 		if (mv != 0) return running;
@@ -381,12 +418,13 @@ private:
 		return ports.empty() ? 0 : mv / ports.size();
 	}
 
-	double sideSpeed(const std::vector<std::int8_t>& ports, double v, double maxSpeed, double dt) {
+	double sideSpeed(int side, const std::vector<std::int8_t>& ports, double v, double maxSpeed, double dt) {
 		if (ports.empty()) return 0;
 		const double mv = command(ports);
-		// Friction opposes the motion while moving, braking included; at rest it holds anything under driveStiction
-		const double friction = std::fabs(v) > 0.5 ? std::copysign(driveStiction, v) : std::clamp(mv, -driveStiction, driveStiction);
-		const double target = (mv - friction) / (12000 - driveStiction) * maxSpeed;
+		const double stiction = driveStiction * sideGrip[side] * tileGrip[tile(x)][tile(y)];
+		// Friction opposes the motion while moving, braking included; at rest it holds anything under stiction
+		const double friction = std::fabs(v) > 0.5 ? std::copysign(stiction, v) : std::clamp(mv, -stiction, stiction);
+		const double target = (mv - friction) / (12000 - stiction) * maxSpeed * sideStrength[side];
 		return v + (target - v) * dt / tau(motor(ports[0]).brake, mv, driveTau + liftTau * liftRaised());
 	}
 
