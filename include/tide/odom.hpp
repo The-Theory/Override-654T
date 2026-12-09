@@ -304,6 +304,7 @@ public:
 			return;
 		}
 		stopMotions();
+		report = {};
 		std::size_t i = 0;
 		std::uint32_t t0 = pros::millis();
 		std::uint32_t wake = t0;
@@ -320,12 +321,33 @@ public:
 				wake = pros::millis();
 				speed = {};	// What ran may have moved the robot or set its pose
 			}
-			follow(path[std::min(i, path.size() - 1)], speed);
+			const Waypoint& ref = path[std::min(i, path.size() - 1)];
+			follow(ref, speed);
+			report.add(ref, chassis.getPose(), t);
 			pros::Task::delay_until(&wake, 10);
 		}
 		// The robot trails the path a little, so when time runs out it isn't there yet: finish onto the last point
 		settle(path.back());
+		std::printf("track: off the path %.1f in on average, %.1f at worst (%.1f s); heading %.1f°, %.1f° at worst (%.1f s)\n",
+					report.meanIn(), report.worstIn, report.worstInAt, report.meanDeg(), report.worstDeg, report.worstDegAt);
 	}
+
+	// How closely the last track() kept to its path by odom. Small while the robot still missed means odom was off, not the follower
+	struct TrackReport {
+		double sumIn = 0, worstIn = 0, worstInAt = 0, sumDeg = 0, worstDeg = 0, worstDegAt = 0;
+		int count = 0;
+		void add(const Waypoint& ref, const lemlib::Pose& pose, double t) {
+			const double in = std::hypot(ref.x - pose.x, ref.y - pose.y), deg = std::fabs(std::remainder(ref.theta - pose.theta, 360.0));
+			sumIn += in;
+			sumDeg += deg;
+			count++;
+			if (in > worstIn) { worstIn = in; worstInAt = t; }
+			if (deg > worstDeg) { worstDeg = deg; worstDegAt = t; }
+		}
+		double meanIn() const { return count ? sumIn / count : 0; }
+		double meanDeg() const { return count ? sumDeg / count : 0; }
+	};
+	const TrackReport& lastTrack() const { return report; }
 
 	// Steers onto a path point and stops there, giving up after timeout [ms]; for where being there matters
 	void settle(Waypoint at, std::uint32_t timeout = SETTLE_MS, double within = SETTLE_IN, double withinDeg = SETTLE_DEG) {
@@ -692,6 +714,7 @@ private:
 	pros::Rotation& tracking;
 	const std::vector<DistanceMount> mounts;
 	OdomSettings settings;
+	TrackReport report;
 };
 
 } // namespace tide

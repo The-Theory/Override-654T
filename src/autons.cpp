@@ -256,10 +256,16 @@ void skillsAuton(tide::Alliance) {
 }
 
 // The last driver recording, played back from the Skills start
+double replayPulled = 0, replayTurned = 0;	// How far MCL moved the pose during the last replay
+
 void replayAuton(tide::Alliance) {
 	squareOnQ1();
 	replayClawWas = CLAW_CLOSE_MV;
+	const double pulled = mcl.pulled(), turned = mcl.turned();
 	recorder.replay("skills");
+	replayPulled = mcl.pulled() - pulled;
+	replayTurned = mcl.turned() - turned;
+	std::printf("replay: MCL moved the pose %.1f in, %.1f°\n", replayPulled, replayTurned);
 }
 
 void testAuton(tide::Alliance) {
@@ -367,10 +373,12 @@ std::string robotInfo() {
 	using tide::screen::hottest;
 	using tide::screen::inches;
 	const lemlib::Pose pose = chassis.getPose();
-	char text[600];
+	const tide::Odom::TrackReport& track = odom.lastTrack();
+	char text[800];
 	std::snprintf(text, sizeof(text),
 		"Pose\tx %.1f\ty %.1f\theading %.1f°\n"
 		"MCL\t±%.1f\t±%.1f in\t%d beams\n"
+		"Replay\toff %.1f in, worst %.1f\theading %.1f°, worst %.1f°\tMCL moved %.1f in %.1f°\n"
 		"Distance\tL %s in\tR %s in\n"
 		"\tF %s in\tB %s in\tclaw %d mm\n"
 		"Winch\t%.0f°\n"
@@ -378,6 +386,7 @@ std::string robotInfo() {
 		"Temps\tdrive %.0f °C\twinch %.0f °C\tclaw %.0f °C",
 		pose.x, pose.y, pose.theta,
 		mcl.spread().x, mcl.spread().y, mcl.readingsUsed(),
+		track.meanIn(), track.worstIn, track.meanDeg(), track.worstDeg, replayPulled, replayTurned,
 		inches(leftDistance).c_str(), inches(rightDistance).c_str(),
 		inches(frontDistance).c_str(), inches(backDistance).c_str(), clawDistance.get(),
 		winch.position(),

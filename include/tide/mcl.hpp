@@ -101,6 +101,8 @@ public:
 		const lemlib::Pose now = chassis.getPose();
 		if (std::hypot(now.x - pose.x, now.y - pose.y) > settings.jump) return;
 		chassis.setPose(now.x + cx, now.y + cy, now.theta + ch);
+		pulledIn += std::hypot(cx, cy);
+		pulledDeg += std::fabs(ch);
 		for (Guess& g : cloud) g.h -= ch;	// Offsets are from odom's heading, which just moved
 		mean.h -= ch;
 		last = lemlib::Pose(pose.x + cx, pose.y + cy, pose.theta + ch);
@@ -109,6 +111,9 @@ public:
 	// The cloud's center and σ per axis [in], and heading offset from odom and its σ [deg]
 	Point center() const { return {mean.x, mean.y}; }
 	Point spread() const { return {spreadX, spreadY}; }
+	// How far it has moved the pose in all, since start(): a lot over a short drive means the beams disagree with odom
+	double pulled() const { return pulledIn; }
+	double turned() const { return pulledDeg; }
 	double headingOffset() const { return mean.h; }
 	double headingSpread() const { return spreadH; }
 	int readingsUsed() const { return used; }
@@ -127,6 +132,7 @@ private:
 	lemlib::Pose last{0, 0, 0};
 	Guess mean{0, 0, 0};
 	double spreadX = 0, spreadY = 0, spreadH = 0;
+	double pulledIn = 0, pulledDeg = 0;
 	int used = 0;
 
 	void restart(const lemlib::Pose& pose) {
