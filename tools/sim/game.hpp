@@ -91,7 +91,9 @@ struct Robot {
 	struct {
 		double right = 0, forward = 0;	// tool point from the tracking center [in]; where held pieces sit and stack
 		double grabForward = 0;			// [in] mouth the claw closes on and its sensor looks from
-		double reach = 3;				// [in]
+		double reach = 3;				// [in] how deep the mouth takes a piece, and its channel's half-width
+		double aim = 3;					// [in] most a piece's center can be off the claw's center line and still get caught
+		std::uint32_t closeMs = 300;	// [ms] closing; once shut, a piece that comes into the mouth isn't caught
 		std::function<bool()> grab    = [] { return false; };
 		std::function<bool()> release = [] { return false; };
 		int    sensor = 0;				// distance sensor in the claw that sees pieces
@@ -124,6 +126,9 @@ inline tide::Point onRobot(const World& w, double right, double forward) {
 	const tide::Point p = tide::toField(right, forward, w.theta);
 	return {w.x + p.x, w.y + p.y};
 }
+
+// A field point from the robot's tracking center: {right, forward} [in]
+inline tide::Point inRobot(const World& w, double x, double y) { return tide::toField(x - w.x, y - w.y, -w.theta); }
 
 class Field {
 public:
@@ -297,6 +302,7 @@ public:
 
 private:
 	std::vector<int> held;
+	std::uint32_t closing = 0;	// [ms] the claw has been closing for
 
 	// where: 0 tiles, 1 in the claw, 2 + n stacked n deep on its Goal
 	struct Sample { double t, x, y; int where; };
@@ -330,12 +336,15 @@ private:
 
 	// One Pin and one Cup at most (SG6), so a Cup with its Pin comes up together
 	void claw(World& w) {
-		const tide::Point at = tool(w), in = mouth(w);
-		if (held.empty() && robot.claw.grab()) {
+		const tide::Point at = tool(w);
+		const auto& k = robot.claw;
+		closing = k.grab() ? closing + 1 : 0;
+		if (held.empty() && closing > 0 && closing <= k.closeMs) {
 			bool pin = false, cup = false;
 			for (std::size_t i = 0; i < pieces.size(); i++) {
 				Piece& p = pieces[i];
-				if (!p.free() || p.lying || std::hypot(p.x - in.x, p.y - in.y) > robot.claw.reach) continue;
+				const tide::Point o = inRobot(w, p.x, p.y);
+				if (!p.free() || p.lying || std::fabs(o.x - k.right) > k.aim || std::fabs(o.y - k.grabForward) > k.reach) continue;
 				if (p.cup ? cup : pin) continue;
 				(p.cup ? cup : pin) = true;
 				p.held   = true;
@@ -410,13 +419,10 @@ private:
 	// Shoves loose pieces out of the robot's footprint and off the walls; the claw's channel
 	// (from the tool point out to the nearest edge) is open, so the robot can back onto a piece
 	void push(const World& w) {
-		const double h = toRad(w.theta);
-		const double c = std::cos(h), s = std::sin(h);
 		const auto& k = robot.claw;
 		for (Piece& p : pieces) {
 			if (!p.free() || p.loader >= 0) continue;	// The Loader's tube holds what's in it
-			const double dx = p.x - w.x, dy = p.y - w.y;
-			const double right = dx * c - dy * s, forward = dx * s + dy * c;
+			const auto [right, forward] = inRobot(w, p.x, p.y);
 			const double r = p.radius();
 			const bool inChannel = std::fabs(right - k.right) < k.reach &&
 				(k.forward < 0 ? forward < k.forward + k.reach : forward > k.forward - k.reach);

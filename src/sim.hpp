@@ -45,6 +45,7 @@ inline void simRobot(sim::World& w) {
 	game.claw.grab    = [] { return closes(claw.get_voltage()); };
 	game.claw.release = [] { return opens(claw.get_voltage()); };
 	game.claw.grabForward = w.front;	// Closes on a piece at the front bumper
+	game.claw.aim     = 0.75;	// An inch off sideways misses on the robot
 	game.claw.sensor  = clawDistance.get_port();
 
 	// activeToggle wheel and colorSensor at the back
