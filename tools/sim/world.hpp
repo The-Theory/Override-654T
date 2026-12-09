@@ -243,6 +243,9 @@ public:
 	std::vector<std::int8_t> left, right;
 	int    trackingPort = 0;
 	double trackingDiameter = 2, trackingOffset = 0;	// [in] + right of center
+	int    sidePort = 0;								// horizontal tracking wheel, if any
+	double sideDiameter = 2, sideOffset = 0;			// [in] + ahead of center
+	double lateralGrip = INFINITY;	// [in/s²] most sideways acceleration the wheels hold before the robot slides out of a curve
 	double imuDrift = 0;			// [deg/s]
 	double wheelScale = 1;			// tracking wheel's real diameter over the configured one
 	double noise = 1;				// --noise: scales shake()'s random friction and sensor errors; 1 is a guess at a real robot, 0 runs clean
@@ -302,10 +305,11 @@ public:
 		wheelScale    *= 1 + off(0.005);
 		imuDrift      += off(0.02);
 		distanceScale *= 1 + off(0.01);
+		slideGrip      = 1 + off(0.20);	// worn rollers, a dusty field
 		distanceNoise  = 0.4 * noise;
 		slipNoise      = 0.01 * noise;
-		std::printf("Noise %g seed %u: grip L %.2f R %.2f, strength L %.2f R %.2f, driveTau %.2f s, wheel x%.4f, IMU %+.3f deg/s, distance x%.3f\n",
-					noise, seed, sideGrip[0], sideGrip[1], sideStrength[0], sideStrength[1], driveTau, wheelScale, imuDrift, distanceScale);
+		std::printf("Noise %g seed %u: grip L %.2f R %.2f sideways %.2f, strength L %.2f R %.2f, driveTau %.2f s, wheel x%.4f, IMU %+.3f deg/s, distance x%.3f\n",
+					noise, seed, sideGrip[0], sideGrip[1], slideGrip, sideStrength[0], sideStrength[1], driveTau, wheelScale, imuDrift, distanceScale);
 	}
 
 	void event(const char* fmt, ...) {
@@ -355,9 +359,16 @@ public:
 		theta += omega * DT * 180 / std::numbers::pi;
 		const double mid = toRad((h0 + theta) / 2);
 		const double v = (vl + vr) / 2;
-		x += v * std::sin(mid) * DT;
-		y += v * std::cos(mid) * DT;
+
+		// The wheels hold the robot on its curve with up to lateralGrip sideways; past that it slides out
+		const double grip = lateralGrip * slideGrip * tileGrip[tile(x)][tile(y)];
+		vSide += (std::clamp(v * omega - vSide / DT, -grip, grip) - v * omega) * DT;
+
+		x += (v * std::sin(mid) + vSide * std::cos(mid)) * DT;
+		y += (v * std::cos(mid) - vSide * std::sin(mid)) * DT;
+		const double freeX = x, freeY = y;
 		hitWalls((command(left) + command(right)) / 2 / 12000 * inPerSec, DT);
+		if (x != freeX || y != freeY) vSide = 0;	// A wall stops the slide
 
 		// Wheels can't outrun a wall, so what it let through sets their speed; that's what makes a stall
 		const double forward = (x - x0) * std::sin(mid) + (y - y0) * std::cos(mid);
@@ -368,13 +379,14 @@ public:
 		driveMotors(right, vR);
 
 		if (trackingPort) {
-			Rotation& r = rotation(trackingPort);
 			// Slip comes and goes over a couple of seconds rather than per ms, where it would average out
 			slip += -slip * DT / SLIP_TAU + gauss(slipNoise * std::sqrt(2 * DT / SLIP_TAU));
-			const double travel = (forward - trackingOffset * dTheta) * (1 + slip);
-			const double delta = travel / (std::numbers::pi * trackingDiameter * wheelScale) * 36000;
-			r.centideg += delta;
-			r.velocity = delta / DT;
+			roll(trackingPort, (forward - trackingOffset * dTheta) * (1 + slip), trackingDiameter, DT);
+		}
+		if (sidePort) {
+			// Leftward is positive, like LemLib's horizontal wheel
+			const double rightward = (x - x0) * std::cos(mid) - (y - y0) * std::sin(mid);
+			roll(sidePort, -(rightward + sideOffset * dTheta), sideDiameter, DT);
 		}
 
 		for (Joint& j : joints) stepJoint(j, DT);
@@ -398,7 +410,18 @@ private:
 	double slipNoise = 0;		// σ of the tracking wheel's slip, as a fraction of its travel
 	double slip = 0;
 
+	double slideGrip = 1;		// lateralGrip factor
+	double vSide = 0;			// [in/s] sliding right
+
 	double gauss(double sigma) { return sigma > 0 ? std::normal_distribution<double>(0, sigma)(rng) : 0; }
+
+	// Turns a tracking wheel's rotation sensor by travel [in]
+	void roll(int port, double travel, double diameter, double dt) {
+		Rotation& r = rotation(port);
+		const double delta = travel / (std::numbers::pi * diameter * wheelScale) * 36000;
+		r.centideg += delta;
+		r.velocity = delta / dt;
+	}
 	int tile(double at) const { return std::clamp(int((at + halfField) / (2 * halfField) * 6), 0, 5); }
 
 	static double tau(Brake b, int mv, double running) {

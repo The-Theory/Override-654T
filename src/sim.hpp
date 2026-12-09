@@ -18,6 +18,7 @@ inline void simRobot(sim::World& w) {
 
 	for (const tide::DistanceMount& m : odom.getMounts()) w.mounts[m.sensor.get_port()] = {m.right, m.forward, m.facing};
 
+	w.lateralGrip = 80;	// [in/s²] guess: all omni, so only the rollers' friction holds a curve
 	w.liftTau = 0.1;	// Guess: a raised cascade slows the drive's response this much
 
 	// The sim's own FF runs (sim --tune "FF down" / "FF up"), until robot.hpp has the real robot's

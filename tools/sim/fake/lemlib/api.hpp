@@ -230,6 +230,11 @@ public:
 			w.trackingDiameter = v->diameter;
 			w.trackingOffset = v->distance;
 		}
+		if (TrackingWheel* h = sensors.horizontal1) {
+			w.sidePort = h->encoder->get_port();
+			w.sideDiameter = h->diameter;
+			w.sideOffset = h->distance;
+		}
 	}
 
 	// Starts odom like LemLib does, so it needs PROS (the scheduler) up
@@ -330,25 +335,28 @@ private:
 		w.odomTheta = pose.theta;
 	}
 
-	// LemLib odom with one vertical wheel and an IMU: arc between updates, no sideways travel
+	// LemLib odom with one vertical wheel, an optional horizontal one and an IMU: arc between updates
 	void odomLoop() {
-		TrackingWheel* wheel = sensors.vertical1;
-		float prevTravel = wheel ? wheel->getDistanceTraveled() : 0;
+		TrackingWheel *wheel = sensors.vertical1, *side = sensors.horizontal1;
+		auto travelOf = [](TrackingWheel* t) { return t ? t->getDistanceTraveled() : 0.0f; };
+		// Along an arc between updates; offset is where the wheel sits off the tracking center
+		auto arc = [](float d, float dTheta, TrackingWheel* t) { return dTheta == 0 ? d : 2 * std::sin(dTheta / 2) * (d / dTheta + (t ? t->getOffset() : 0)); };
+		float prevTravel = travelOf(wheel), prevSide = travelOf(side);
 		float prevImu = sensors.imu->get_rotation();
 		while (true) {
-			const float travel = wheel ? wheel->getDistanceTraveled() : 0;
+			const float travel = travelOf(wheel), sideways = travelOf(side);
 			const float imu = sensors.imu->get_rotation();
-			const float dY = travel - prevTravel;
 			const float dTheta = degToRad(imu - prevImu);
+			const float localY = arc(travel - prevTravel, dTheta, wheel), localX = arc(sideways - prevSide, dTheta, side);
 			prevTravel = travel;
+			prevSide = sideways;
 			prevImu = imu;
 
-			const float local = dTheta == 0 ? dY : 2 * std::sin(dTheta / 2) * (dY / dTheta + (wheel ? wheel->getOffset() : 0));
 			const float mid = degToRad(pose.theta) + dTheta / 2;
-			pose.x += local * std::sin(mid);
-			pose.y += local * std::cos(mid);
+			pose.x += localY * std::sin(mid) - localX * std::cos(mid);	// localX is leftward
+			pose.y += localY * std::cos(mid) + localX * std::sin(mid);
 			pose.theta += radToDeg(dTheta);
-			traveled += std::fabs(local);
+			traveled += std::hypot(localX, localY);
 			publish();
 			pros::delay(10);
 		}

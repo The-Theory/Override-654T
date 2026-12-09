@@ -22,7 +22,7 @@ Options go straight to the binary: `tools/sim/out/sim X --blue --time 60000` (sk
 - `--noise k [--seed n]`: random friction and sensor error, drawn per seed and printed at the start; on at k = 1 unless
   `--noise 0` runs clean. At k = 1 (a guess at a real robot) each side's friction is off by σ 10% and top speed by 3%, each tile's friction by 15%, `driveTau`
   by 15%, the tracking wheel's size by 0.5% plus 1% slip that comes and goes, the IMU drifts σ 0.02°/s, and distance
-  sensors are 1% off with 0.4 in of noise per reading. k scales every σ
+  sensors are 1% off with 0.4 in of noise per reading, and sideways grip (below) by 20%. k scales every σ
 - Environment: `NO_MCL=1` runs without MCL; `SIM_FF=1` uses the sim's own feedforward in place of the real
   robot's, which don't match the sim's motors, so scores compare fairly
 - `--tune "<Tune page name>" [--start x y heading]`: runs a tuner on the sim robot instead of an auton,
@@ -30,6 +30,8 @@ Options go straight to the binary: `tools/sim/out/sim X --blue --time 60000` (sk
 - `--record name`: records the auton like a driver run, to `tools/sim/out/usd/name.txt` (the sim's SD card)
 - `make -C tools/sim robust AUTON=Replay ARGS="--time 60000"`: an auton over a grid of those; every line should score the same. Skills and Replay need `--time 60000` (the default is the 15 s auton period).
   `ARGS="--time 60000"` passes options through, for Skills
+- Sideways: an all-omni robot slides out of a curve once it asks more than `lateralGrip` (`src/sim.hpp`, in/s², a
+  guess) of its wheels. A horizontal tracking wheel in the chassis config rolls with the slide, so odom sees it
 - `make -C tools/sim noisy AUTON=Replay ARGS="--time 60000"`: an auton over 20 seeds of `--noise 1`; `NOISE=2`,
   `SEEDS=50` change those
 
@@ -93,7 +95,7 @@ away from the robot (blue).
   Toggle owns its yellow halves; the Midfield Goal's go to red while our robot is in Midfield.
 
 ## Doesn't model
-Sideways slide (the robot is all omni), battery sag over a run, motor heat, how the real drive responds (`driveTau` and
+Battery sag over a run, motor heat, how the real drive responds (`driveTau` and
 `driveStiction` are guesses; `--noise` only varies them), opponents, or the brain screen. For game pieces it doesn't model collisions with Goals,
 pieces tipping over, a robot's distance beam stopping on a lying Pin, a Cup's orientation (every stacked Pin shows its
 top half) or the auton bonus. The winch gearing and gravity, the footprint, and the
