@@ -97,7 +97,7 @@ inline lemlib::Drivetrain drivetrain(
 	11.4173,					// track width [in]
 	lemlib::Omniwheel::NEW_275,
 	450,						// [rpm]
-	8							// horizontal drift	traction middle wheels; lower caps curve speed hard
+	2							// horizontal drift	all omni wheels: they slide sideways, so curves go slower
 );
 
 // Odometry

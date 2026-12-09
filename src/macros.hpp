@@ -11,7 +11,7 @@
 ////////////////////////////////////////////////////////////////
 
 const int MIN_PICKUP_DISTANCE = 70;
-const int PICKUP_HEIGHT = 90;
+const int PICKUP_HEIGHT = 110;
 
 // Claw control. Flip CLAW_CLOSE_MV, not the calls, if the motor's direction changes: replay and the sim read it
 const int CLAW_CLOSE_MV = -12000;
