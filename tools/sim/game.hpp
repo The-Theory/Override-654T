@@ -27,7 +27,7 @@ enum GoalKind { RED_GOAL, BLUE_GOAL, NEUTRAL, MIDFIELD };
 
 constexpr double PIN_R  = 1.55;	// [in] flange radius
 constexpr double CUP_R  = 1.58;
-constexpr double GOAL_R = 2.5;	// [in] how close to a Goal's center a release has to be to stack there
+constexpr double GOAL_R = 1;	// [in] how close to a Goal's center a release has to be to stack there; an inch off misses on the robot
 
 struct Piece {
 	bool   cup   = false;
