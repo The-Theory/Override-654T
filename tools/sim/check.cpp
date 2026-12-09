@@ -198,13 +198,16 @@ void checkBumpers() {
 ////////////////////////////////////////////////////////////////
 
 // Path tracker steers back toward a path it's beside, the right way going forwards and backwards
-void checkRamsete() {
+void checkPathError() {
 	const tide::Waypoint north = {.t = 0, .x = 1, .y = 0, .theta = 0, .v = 20};	// Path 1" to the right, heading north
-	expect("ramsete fwd turn", tide::ramsete(north, 0, 0, 0).second > 0, 1, 0);
+	expect("path fwd turn", tide::pathError(north, 0, 0, 0, 2).turn > 0, 1, 0);
 	tide::Waypoint back = north;
 	back.v = -20;
-	expect("ramsete back turn", tide::ramsete(back, 0, 0, 0).second < 0, 1, 0);
-	expect("ramsete on path", tide::ramsete(north, 1, 0, 0).first, 20, 1e-9);
+	expect("path back turn", tide::pathError(back, 0, 0, 0, 2).turn < 0, 1, 0);
+	expect("path on it", tide::pathError(north, 1, 0, 0, 2).turn, 0, 1e-9);
+	tide::Waypoint still = north;
+	still.v = 0;
+	expect("path still", tide::pathError(still, 0, 0, 0, 2).turn, 0, 1e-9);
 }
 
 int main() {
@@ -226,7 +229,7 @@ int main() {
 		checkFeedforwards();
 		checkProfiled();
 		checkBumpers();
-		checkRamsete();
+		checkPathError();
 		done = true;
 	});
 	w.sched.run([&] { return done; }, [&] { w.step(); });

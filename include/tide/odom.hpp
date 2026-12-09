@@ -59,6 +59,7 @@ struct OdomSettings {
 	Feedforward angular, angularLoaded;		// [mV per deg]
 	std::function<double()> load;			// 0..1 toward the loaded gains, e.g. lift height; empty = always unloaded
 	double bandwidth      = 6;		// [rad/s] how hard feedback chases the plan; higher is stiffer, too high buzzes
+	double trackBandwidth = 12;		// [rad/s] the same for replays, which drive near full speed with no slack to catch up in
 };
 
 /**
@@ -292,7 +293,7 @@ public:
 	}
 
 	/**
-	 * Follows a timed path, such as a recorded drive, pulling back onto it when pushed off (ramsete),
+	 * Follows a timed path, such as a recorded drive, pulling back onto it when pushed off,
 	 * with the feedforward supplying the voltage. at(i) runs as the path passes point i, for whatever
 	 * else should happen there; the path waits while it runs, so it can stop to look for a piece.
 	 * Needs settings.lateral and .angular measured.
@@ -306,6 +307,7 @@ public:
 		std::size_t i = 0;
 		std::uint32_t t0 = pros::millis();
 		std::uint32_t wake = t0;
+		Speeds speed;
 		while (i < path.size()) {
 			const double t = (pros::millis() - t0) / 1000.0;
 			const std::uint32_t before = pros::millis();
@@ -316,8 +318,9 @@ public:
 			if (const std::uint32_t paused = pros::millis() - before; paused > 0) {
 				t0 += paused;
 				wake = pros::millis();
+				speed = {};	// What ran may have moved the robot or set its pose
 			}
-			follow(path[std::min(i, path.size() - 1)]);
+			follow(path[std::min(i, path.size() - 1)], speed);
 			pros::Task::delay_until(&wake, 10);
 		}
 		// The robot trails the path a little, so when time runs out it isn't there yet: finish onto the last point
@@ -328,25 +331,54 @@ public:
 	void settle(Waypoint at, std::uint32_t timeout = SETTLE_MS, double within = SETTLE_IN, double withinDeg = SETTLE_DEG) {
 		at.v = at.w = at.a = at.alpha = 0;
 		std::uint32_t wake = pros::millis();
+		Speeds speed;
 		for (const std::uint32_t t1 = wake; pros::millis() - t1 < timeout;) {
 			const lemlib::Pose pose = chassis.getPose();
 			if (std::hypot(at.x - pose.x, at.y - pose.y) < within &&
 				std::fabs(std::remainder(at.theta - pose.theta, 360.0)) < withinDeg) break;
-			follow(at);
+			follow(at, speed);
 			pros::Task::delay_until(&wake, 10);
 		}
 		drive(0, 0);
 	}
 
-	// One step of steering onto a path point
-	void follow(const Waypoint& ref) {
+	// Speed along the heading [in/s] and turn rate [deg/s], from how far odom moved since the last update
+	struct Speeds {
+		double v = 0, w = 0;
+		std::optional<lemlib::Pose> last;
+		std::uint32_t lastMs = 0;
+		void update(const lemlib::Pose& pose) {
+			const std::uint32_t now = pros::millis();
+			if (last && now > lastMs) {
+				const double dt = (now - lastMs) / 1000.0, h = lemlib::degToRad(pose.theta);
+				v += (((pose.x - last->x) * std::sin(h) + (pose.y - last->y) * std::cos(h)) / dt - v) * SMOOTHING;
+				w += (std::remainder(pose.theta - last->theta, 360.0) / dt - w) * SMOOTHING;
+			}
+			last = pose;
+			lastMs = now;
+		}
+	};
+
+	/**
+	 * One step of steering onto a path point. The feedforward drives the recorded speeds; feedback on
+	 * how far the robot is behind and how far off its heading is (aiming back at the path when beside
+	 * it), sized from the feedforward like a planned move's, pulls it back before friction differences add up
+	 */
+	void follow(const Waypoint& ref, Speeds& speed) {
 		const lemlib::Pose pose = chassis.getPose();
-		const auto [v, w] = ramsete(ref, pose.x, pose.y, pose.theta);
-		// ponytail: lateral and angular kS add on a turning wheel; split kS per side if turns run hot
-		// Where the recording holds still, only ramp kS into corrections, or it jerks back and forth over the spot
-		const double bandV = std::fabs(ref.v) < STILL_V ? STILL_V : 0, bandW = std::fabs(ref.w) < STILL_W ? STILL_W : 0;
-		const double push = lateralNow().mv(v, ref.a, bandV), turn = angularNow().mv(w, ref.alpha, bandW);
-		drive(clampMv(push + turn), clampMv(push - turn));
+		speed.update(pose);
+		const PathError e = pathError(ref, pose.x, pose.y, pose.theta, STILL_V);
+		const Feedforward lat = lateralNow(), ang = angularNow();
+		const Feedback fl = Feedback::forPlant(lat, settings.trackBandwidth), fa = Feedback::forPlant(ang, settings.trackBandwidth);
+		// Holding still, friction eats corrections under kS, so it ramps in over the last bit of error
+		const bool still = std::fabs(ref.v) < STILL_V, stillW = still && std::fabs(ref.w) < STILL_W;
+		const double push = lat.mv(ref.v, ref.a, still ? STILL_V : 0) + fl.kP * e.ahead + fl.kD * (ref.v - speed.v) +
+							(still ? lat.kS * std::clamp(e.ahead / HOLD_IN, -1.0, 1.0) : 0);
+		const double turn = ang.mv(ref.w, ref.alpha, std::fabs(ref.w) < STILL_W ? STILL_W : 0) + fa.kP * e.turn + fa.kD * (ref.w - speed.w) +
+							(stillW ? ang.kS * std::clamp(e.turn / HOLD_DEG, -1.0, 1.0) : 0);
+		// Past the battery, keep the turn and give up speed: clipping each side alone straightens curves
+		const double room = std::max(0.0, 12000 - std::fabs(turn)), go = std::clamp(push, -room, room);
+		drive(clampMv(go + turn), clampMv(go - turn));
 	}
 
 	/**
@@ -547,6 +579,7 @@ private:
 	static constexpr double SETTLE_DEG = 2;
 	static constexpr double STILL_V = 2;	// [in/s] recorded speeds under these count as holding still
 	static constexpr double STILL_W = 15;	// [deg/s]
+	static constexpr double HOLD_IN = 0.5, HOLD_DEG = 2;	// error over which kS ramps in while a path holds still
 	static constexpr int SWEEP_MV    = 2500;	// Slow enough for the sensor to keep up, enough to beat friction
 	static constexpr int BACK_OFF_MV = 5000;	// Off a wall it was just pushed into, where friction is worst
 

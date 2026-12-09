@@ -111,7 +111,7 @@ private:
 ////////////////////////////////////////////////////////////////
 
 ////////////////////////////////////////////////////////////////
-#pragma region Ramsete /////////////////////////////////////////
+#pragma region Path /////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////
 
 // Where the robot should be at t along a path, and how fast. Headings clockwise from +y like LemLib
@@ -122,27 +122,25 @@ struct Waypoint {
 	double a = 0, alpha = 0;	// [in/s²], [deg/s²]
 };
 
+// How far a robot at (x, y, theta) is behind ref [in], and how far to turn [deg] clockwise
+struct PathError { double ahead, turn; };
+
 /**
- * Speed and turn rate {in/s, deg/s} that pull a robot at (x, y, theta) back onto ref while it
- * keeps moving (RAMSETE). Corrects sideways error by steering, since a tank can't strafe.
- * - b: how hard sideways error steers [1/in²]; zeta: damping, 0.7 settles without overshoot
+ * A robot's error from a path point, in its own frame. Beside the path, the turn includes aiming
+ * back at it reach [in] ahead, further at speed, since a tank can't strafe; backing up aims the
+ * other way. Holding still (|ref.v| under still), only its heading counts.
  */
-inline std::pair<double, double> ramsete(const Waypoint& ref, double x, double y, double theta,
-										 double b = 0.0013, double zeta = 0.7) {
-	constexpr double MIN_GAIN = 2;	// [1/s] RAMSETE's own gain is zero while the path stands still
+inline PathError pathError(const Waypoint& ref, double x, double y, double theta, double still) {
+	constexpr double REACH_MIN = 12, REACH_TIME = 0.6;	// [in], [s]
 	const double rad = std::numbers::pi / 180;
 	const double h = theta * rad;
 	const double dx = ref.x - x, dy = ref.y - y;
 	const double ahead = dx * std::sin(h) + dy * std::cos(h);
 	const double right = dx * std::cos(h) - dy * std::sin(h);
-	const double turn  = std::remainder(ref.theta - theta, 360.0) * rad;	// clockwise to ref
-	const double wr = ref.w * rad;
-
-	const double k = std::max(MIN_GAIN, 2 * zeta * std::sqrt(wr * wr + b * ref.v * ref.v));
-	const double sinc = std::fabs(turn) < 1e-6 ? 1 : std::sin(turn) / turn;
-	const double v = ref.v * std::cos(turn) + k * ahead;
-	const double w = wr + k * turn + b * ref.v * sinc * right;
-	return {v, w / rad};
+	const double turn  = std::remainder(ref.theta - theta, 360.0);
+	if (std::fabs(ref.v) < still) return {ahead, turn};
+	const double reach = std::max(REACH_MIN, std::fabs(ref.v) * REACH_TIME);
+	return {ahead, turn + std::atan2(right, reach) / rad * (ref.v > 0 ? 1 : -1)};
 }
 
 #pragma endregion
