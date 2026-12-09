@@ -398,16 +398,18 @@ public:
 	 * Drives into a hard stop (wall, Toggle) and cuts power once the tracking wheel stops,
 	 * so the end position doesn't depend on battery or tiles like a timed drive does.
 	 * - holdMs: full-voltage push after the stop, since a soft wall bends and stops the robot early
+	 * - reach [in]: gives up past this far, for a stop that should be close
 	 * - false if it never stopped: nothing there to push on
 	 */
-	bool pushUntilStall(int mv, int timeout = 1500, int holdMs = 0) {
+	bool pushUntilStall(int mv, int timeout = 1500, int holdMs = 0, double reach = INFINITY) {
 		stopMotions();
 		drive(mv, mv);
+		const lemlib::Pose from = chassis.getPose();
 		const std::uint32_t start = pros::millis();
 		pros::delay(settings.stallGrace);
-		while (pros::millis() - start < (std::uint32_t)timeout && std::abs(tracking.get_velocity()) > settings.stallVelocity)
-			pros::delay(10);
-		const bool stalled = pros::millis() - start < (std::uint32_t)timeout;
+		auto going = [&] { return pros::millis() - start < (std::uint32_t)timeout && chassis.getPose().distance(from) < reach; };
+		while (going() && std::abs(tracking.get_velocity()) > settings.stallVelocity) pros::delay(10);
+		const bool stalled = going();
 		if (holdMs > 0) {
 			const int full = mv < 0 ? -12000 : 12000;
 			drive(full, full);
@@ -512,6 +514,13 @@ public:
 	}
 
 	const std::vector<DistanceMount>& getMounts() const { return mounts; }
+
+	// ±1 while the drive pushes at least mv one way and the tracking wheel stands still: up against something
+	int stalledPush(int mv = 4000) {
+		const double push = (left.get_voltage() + right.get_voltage()) / 2.0;
+		if (std::fabs(push) < mv || std::abs(tracking.get_velocity()) > settings.stallVelocity) return 0;
+		return push > 0 ? 1 : -1;
+	}
 
 	// NaN if unplugged or nothing in range
 	static double inches(pros::Distance& sensor) {

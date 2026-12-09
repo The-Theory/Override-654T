@@ -49,7 +49,9 @@ struct Channel {
 class Recorder {
 public:
 	Recorder(Odom& odom, lemlib::Chassis& chassis, std::vector<Channel> channels)
-		: odom(odom), chassis(chassis), channels(std::move(channels)) {}
+		: odom(odom), chassis(chassis), channels(std::move(channels)) {
+		this->channels.push_back({"push", [this] { return pushing(); }, {}, 1});	// Last, replay() pushes it itself
+	}
 
 	bool recording() const { return active; }
 
@@ -61,6 +63,7 @@ public:
 		if (active || sampling) return;
 		file = name;
 		rows.clear();
+		pushFor = 0;
 		active   = true;
 		sampling = true;
 		pros::Task([this] {
@@ -142,7 +145,8 @@ public:
 					if (channels[c].arrive && changes(c)) { odom.settle(path[i], ARRIVE_MS, ARRIVE_IN, ARRIVE_DEG); break; }
 			for (std::size_t c = 0; c < channels.size(); c++) {
 				if (!changes(c)) continue;
-				channels[c].write(values[i][c]);
+				if (c + 1 < channels.size()) channels[c].write(values[i][c]);
+				else if (values[i][c] != 0) pushInto(path[i], values[i][c]);
 				last[c] = values[i][c];
 			}
 		});
@@ -157,9 +161,15 @@ private:
 	static constexpr double ARRIVE_DEG = 3;
 	static constexpr int SPAN = 2;					// samples either side a speed is measured over, against odom jitter
 
+	static constexpr int PUSH_SAMPLES  = 5;		// stopped against something this long; a reversal passes through stopped too, briefly
+	static constexpr int PUSH_MV       = 6000;
+	static constexpr int PUSH_MS       = 1000;
+	static constexpr double PUSH_REACH = 6;		// [in] most a replayed push drives looking for what the recording hit
+
 	Odom& odom;
 	lemlib::Chassis& chassis;
-	const std::vector<Channel> channels;
+	std::vector<Channel> channels;
+	int pushFor = 0;
 	std::string file;
 	std::vector<double> rows;	// t, x, y, theta, then channels, per sample
 	std::map<std::string, std::string> kept;		// Recorded since the program started
@@ -167,6 +177,24 @@ private:
 	volatile bool active = false, sampling = false;
 
 	std::size_t width() const { return 4 + channels.size() + odom.getMounts().size(); }
+
+	// ±1 once the drive has pushed into something (a goal, a wall) for PUSH_SAMPLES in a row
+	double pushing() {
+		const int push = odom.stalledPush();
+		pushFor = push != 0 ? pushFor + 1 : 0;
+		return pushFor >= PUSH_SAMPLES ? push : 0;
+	}
+
+	// Where the recording pushed into something, drive into it rather than stop where the path says: the
+	// path's speeds brake before the contact the recording braked on. Touching it puts the robot where the
+	// recording was, so odom then reads what the recording read along the heading, in the recording's frame
+	void pushInto(const Waypoint& at, double push) {
+		if (!odom.pushUntilStall(int(push * PUSH_MV), PUSH_MS, 0, PUSH_REACH)) return;
+		const lemlib::Pose pose = chassis.getPose();
+		const Point ahead = toField(0, 1, pose.theta);
+		const double off = (at.x - pose.x) * ahead.x + (at.y - pose.y) * ahead.y;
+		chassis.setPose(pose.x + off * ahead.x, pose.y + off * ahead.y, pose.theta);
+	}
 
 	static constexpr double MATCH_RANGE = 40;	// [in] past this a distance sensor's ~5% error outweighs what it fixes
 	static constexpr double MATCH_GATE  = 4;	// [in] off by more and it's seeing something else (a moved piece, a robot)

@@ -394,6 +394,8 @@ No SD card is needed. `replay` right after `stop` uses the copy in memory, until
 
 It doesn't record controller input: replaying sticks would drift a little more every second. Playback sets the pose to where the recording started, then `odom.track` follows the path. Track is a RAMSETE path follower: the feedforward supplies the voltage, and RAMSETE steers back onto the path when the robot gets pushed off, so it needs planned moves measured first. Each channel is set again as the path reaches the point where it changed. The last number in a channel is the smallest change worth replaying, so sensor noise isn't replayed.
 
+It also records when the driver pushes into something, like slamming into a goal: the drive at 4000 mV or more while the tracking wheel stands still for 100 ms. Playback doesn't stop at the recorded spot there, since the path's speeds slow down ahead of a contact the recording braked on, and that stops the robot inches short. It drives into it with `pushUntilStall`, up to 6 in, then moves odom along its heading to where the recording was at that contact, so the rest of the path lines up with what it touched. Recordings made before this have no push column and won't replay; record them again.
+
 The recording also keeps what each of odom's distance sensors read. Matching playback to those readings (`MATCH_GAIN` in `record.hpp`) is off: on the robot it pulled long replays off course. `tide::Mcl` below fixes drift for replay and everything else.
 
 A channel's setter can take its time. The path waits while it runs, so it can, for example, look for a piece that sits somewhere else on this field before the claw closes. Square the robot on a wall before `replay` too, so a crooked setup doesn't bend the whole path.
