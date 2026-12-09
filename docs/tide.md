@@ -405,7 +405,7 @@ A channel's setter can take its time. The path waits while it runs, so it can, f
 Odom only counts wheel turns and the gyro, so its error grows the longer the robot drives. `tide::Mcl` (`tide/mcl.hpp`) checks it against the field walls with odom's distance sensors, in its own task every 20 ms:
 
 ```cpp
-inline tide::Mcl mcl(chassis, odom, tide::override::beamStops());	// Loaders stop beams too
+inline tide::Mcl mcl(chassis, odom, tide::override::beamStops(), tide::override::beamPosts());	// Loaders and Goals stop beams too
 mcl.start();	// after chassis.calibrate()
 ```
 

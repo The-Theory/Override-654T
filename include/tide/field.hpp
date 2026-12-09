@@ -14,6 +14,7 @@
 
 #include "lemlib/api.hpp"	// IWYU pragma: keep
 #include <cmath>
+#include <utility>
 
 namespace tide {
 
@@ -41,6 +42,19 @@ struct Point { double x, y; };
 
 // A field element standing on the tiles that distance beams stop on, like a Loader [in]
 struct Box { double minX, maxX, minY, maxY; };
+
+// Round thing distance beams stop on, such as a Goal [in]
+struct Circle { Point at; double r; };
+
+// How far a beam from (sx, sy) along unit (dx, dy) goes to the circle's edge, INFINITY if it passes or starts inside,
+// and the cosine between beam and surface normal there
+inline std::pair<double, double> rayToCircle(double sx, double sy, double dx, double dy, const Circle& c) {
+	const double along = (c.at.x - sx) * dx + (c.at.y - sy) * dy, across = (c.at.x - sx) * dy - (c.at.y - sy) * dx;
+	if (std::fabs(across) >= c.r) return {INFINITY, 0};
+	const double half = std::sqrt(c.r * c.r - across * across), t = along - half;
+	if (t <= 0) return {INFINITY, 0};
+	return {t, half / c.r};
+}
 
 // Robot-frame offset [in] (+right, +forward) along field axes, for a LemLib heading [deg]
 inline Point toField(double right, double forward, double heading) {

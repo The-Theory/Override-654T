@@ -162,7 +162,7 @@ inline tide::Odom odom(chassis, leftMotors, rightMotors, verticalEncoder, {
 });
 
 // Pulls odom toward where the distance sensors say the walls are; mcl.enabled = false turns it off
-inline tide::Mcl mcl(chassis, odom, tide::override::beamStops());
+inline tide::Mcl mcl(chassis, odom, tide::override::beamStops(), tide::override::beamPosts());
 
 // Claw's piece sensor, looking out the front; guess: at the mouth. Measure like odom's mounts
 inline const tide::DistanceMount clawMount = {clawDistance, 0, FRONT_BUMPER, 0};

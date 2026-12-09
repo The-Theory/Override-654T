@@ -27,7 +27,6 @@ enum GoalKind { RED_GOAL, BLUE_GOAL, NEUTRAL, MIDFIELD };
 
 constexpr double PIN_R  = 1.55;	// [in] flange radius
 constexpr double CUP_R  = 1.58;
-constexpr double GOAL_BODY_R = 2.8;	// [in] what a distance beam hits; an Alliance Goal's base is 5.61 wide, the others guessed alike
 constexpr double GOAL_R = 1;	// [in] how close to a Goal's center a release has to be to stack there; an inch off misses on the robot
 
 struct Piece {
@@ -226,14 +225,8 @@ public:
 	// How far a distance beam from (sx, sy) along unit (dx, dy) goes before a Goal or a standing piece [in]
 	double beamHits(double sx, double sy, double dx, double dy) const {
 		double hit = INFINITY;
-		auto circle = [&](double cx, double cy, double r) {
-			const double along = (cx - sx) * dx + (cy - sy) * dy, across = (cx - sx) * dy - (cy - sy) * dx;
-			if (std::fabs(across) < r) {
-				const double t = along - std::sqrt(r * r - across * across);
-				if (t > 0) hit = std::min(hit, t);
-			}
-		};
-		for (const Goal& g : goals) circle(g.x, g.y, GOAL_BODY_R);
+		auto circle = [&](double cx, double cy, double r) { hit = std::min(hit, tide::rayToCircle(sx, sy, dx, dy, {{cx, cy}, r}).first); };
+		for (const Goal& g : goals) circle(g.x, g.y, tide::override::GOAL_RADIUS);
 		for (const Piece& p : pieces)
 			if (p.free() && !p.lying) circle(p.x, p.y, p.radius());
 		return hit;

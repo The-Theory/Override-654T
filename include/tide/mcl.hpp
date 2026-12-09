@@ -57,8 +57,8 @@ struct MclSettings {
  */
 class Mcl {
 public:
-	Mcl(lemlib::Chassis& chassis, const Odom& odom, std::vector<Box> boxes, MclSettings settings = {})
-		: chassis(chassis), odom(odom), boxes(std::move(boxes)), settings(settings) {}
+	Mcl(lemlib::Chassis& chassis, const Odom& odom, std::vector<Box> boxes, std::vector<Circle> posts = {}, MclSettings settings = {})
+		: chassis(chassis), odom(odom), boxes(std::move(boxes)), posts(std::move(posts)), settings(settings) {}
 
 	bool enabled = true;
 
@@ -122,6 +122,7 @@ private:
 	lemlib::Chassis& chassis;
 	const Odom& odom;
 	const std::vector<Box> boxes;
+	const std::vector<Circle> posts;
 	const MclSettings settings;
 
 	struct Guess { double x, y, h; };	// [in, in, deg off odom's heading]
@@ -144,7 +145,7 @@ private:
 		estimate();
 	}
 
-	// Distance along a ray to the first wall or box, and the cosine between ray and that surface's normal
+	// Distance along a ray to the first wall, box or post, and the cosine between ray and that surface's normal
 	std::pair<double, double> cast(double sx, double sy, double dx, double dy) const {
 		const double half = odom.getSettings().halfField;
 		double hit = INFINITY, cosine = 0;
@@ -164,6 +165,10 @@ private:
 				out = std::min(out, t2);
 			}
 			if (in <= out) face(in, c);
+		}
+		for (const Circle& c : posts) {
+			const auto [d, cos] = rayToCircle(sx, sy, dx, dy, c);
+			face(d, cos);
 		}
 		return {hit, cosine};
 	}

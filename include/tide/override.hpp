@@ -65,6 +65,18 @@ constexpr Point S = {-68.2, -58.8};
 constexpr Point N = {-68.2,  58.8};
 }
 
+constexpr double GOAL_RADIUS = 2.8;	// [in] where a distance beam stops on a Goal: an Alliance Goal's base is 5.61 wide, the others guessed alike
+
+// Where distance beams stop on Goals, red and blue
+inline std::vector<Circle> beamPosts() {
+	std::vector<Circle> posts = {{goal::MIDFIELD, GOAL_RADIUS}};
+	for (const Point g : {goal::Q1_ALLIANCE, goal::Q1_NEUTRAL, goal::Q2_ALLIANCE, goal::Q2_NEUTRAL}) {
+		posts.push_back({g, GOAL_RADIUS});
+		posts.push_back({{-g.x, -g.y}, GOAL_RADIUS});
+	}
+	return posts;
+}
+
 // Where distance beams stop on the tiles: all four Loaders, red and blue (Appendix A: 3.74" deep, 4.02" wide)
 inline std::vector<Box> beamStops() {
 	std::vector<Box> boxes;
