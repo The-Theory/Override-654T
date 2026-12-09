@@ -18,8 +18,6 @@ using tide::Wall;
 
 constexpr double STANDOFF      = 8;		// [in] tool stops this short of a piece or goal, then finishes slowly
 constexpr int    CREEP_MV      = 3000;	// slow enough to stop on the claw sensor
-constexpr int    GRAB_MM       = 85;	// claw sensor reading once a piece is in the mouth
-constexpr int    GRAB_MS       = 300;	// keeps backing while the claw closes, so the piece seats
 constexpr double SCORE_BACKOFF = 8;		// [in] clear of the stack before turning
 
 
@@ -29,7 +27,13 @@ constexpr double LOADER_PULL   = 6;		// [in] out of the Loader before turning
 
 constexpr int CLEAR[] = {1000, 1600, 2200, 3300};	// winch [deg] to carry a piece over a goal with 0, 1, 2, 3 Pins on it
 
-bool clawSeesPiece() { return clawDistance.get_distance() < GRAB_MM; }
+bool clawSeesPiece() { return tide::Odom::inches(clawDistance) <= PICKUP_SEATED; }
+
+// Creeps in until a piece will be seated by the time the claw shuts, the driver's pickup check
+bool creepUntilCaught(int timeout = 1500) {
+	tide::Odom::Speeds speed;
+	return odom.creep(CREEP_MV, [&] { return pieceSeatsByClose(speed); }, timeout);
+}
 
 // Where the claw sensor sees the piece meant to be at nominal: the scanned object nearest it, so a
 // shifted piece or robot still lines up, and neighbors (wall Cups) aren't mistaken for it
@@ -52,9 +56,9 @@ tide::Point spotted(tide::Point nominal) {
 // Drives straight onto target until the claw sees a piece, then grabs; false if nothing showed up
 bool driveOnto(tide::Point target) {
 	odom.approachStraight(target, STANDOFF);
-	const bool seen = odom.creep(CREEP_MV, clawSeesPiece);
+	const bool seen = creepUntilCaught();
 	closeClaw();
-	odom.creep(CREEP_MV, [] { return false; }, GRAB_MS);
+	odom.creep(CREEP_MV, [] { return false; }, CLAW_CLOSE_S * 1000);	// Still coming in while it shuts, as the check counted on
 	if (!seen) std::printf("Grab at (%.1f, %.1f) FAILED: claw saw nothing\n", target.x, target.y);
 	return seen;
 }
@@ -156,7 +160,7 @@ double replayClawWas = tide::MAX_VOLTAGE;	// The preload is already held when pl
 void replayClaw(double mv) {
 	double& was = replayClawWas;
 	const double heading = chassis.getPose().theta;	// As recorded: the replay got to the spot first
-	if (closes(mv) && !closes(was) && !clawSeesPiece() && !odom.creep(CREEP_MV, clawSeesPiece, 600)) {
+	if (closes(mv) && !closes(was) && !clawSeesPiece() && !creepUntilCaught(600)) {
 		if (const auto load = nearClaw(LOADERS)) intoLoader(*load);
 		else if (const auto piece = nearClaw(CUPPINS)) grab(*piece, heading);
 		else {

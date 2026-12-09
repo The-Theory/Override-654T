@@ -11,7 +11,7 @@
 ////////////////////////////////////////////////////////////////
 
 const double PICKUP_SEATED = 35 / 25.4;	// [in] claw sensor with a cup fully in: 35 mm on the Info page
-const double CLAW_CLOSE_S  = 0.15;	// [s] claw takes to shut; guess, raise if fast pickups still close late
+const double CLAW_CLOSE_S  = 0.37;	// [s] claw takes to shut
 const int PICKUP_HEIGHT = 110;
 
 // Claw control

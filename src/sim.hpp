@@ -53,6 +53,7 @@ inline void simRobot(sim::World& w) {
 	game.claw.grab    = [] { return closes(claw.get_voltage()); };
 	game.claw.release = [] { return opens(claw.get_voltage()); };
 	game.claw.grabForward = w.front;	// Closes on a piece at the front bumper
+	game.claw.closeMs = 370;	// Truth (the robot's 0.37 s), not CLAW_CLOSE_S: a wrong one should miss
 	game.claw.aim     = 0.75;	// An inch off sideways misses on the robot
 	game.claw.sensor  = clawDistance.get_port();
 
