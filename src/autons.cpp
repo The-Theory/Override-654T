@@ -152,7 +152,7 @@ std::optional<tide::Point> nearClaw(const std::vector<tide::Point>& spots) {
 // misses, small errors have piled up along the path, so at a named spot the grab happens at that spot
 // on this field, found by the claw sensor (and the wall, at a Loader), and anywhere else by a scan
 // ahead of the mouth. Drops stay where recorded: the winch has set the piece on the goal by then
-double replayClawWas = CLAW_CLOSE_MV;	// The preload is already held when playback starts
+double replayClawWas = tide::MAX_VOLTAGE;	// The preload is already held when playback starts
 void replayClaw(double mv) {
 	double& was = replayClawWas;
 	const double heading = chassis.getPose().theta;	// As recorded: the replay got to the spot first
@@ -260,7 +260,7 @@ double replayPulled = 0, replayTurned = 0;	// How far MCL moved the pose during 
 
 void replayAuton(tide::Alliance) {
 	squareOnQ1();
-	replayClawWas = CLAW_CLOSE_MV;
+	replayClawWas = tide::MAX_VOLTAGE;
 	const double pulled = mcl.pulled(), turned = mcl.turned();
 	recorder.replay("skills");
 	replayPulled = mcl.pulled() - pulled;

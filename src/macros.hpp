@@ -14,14 +14,13 @@ const double PICKUP_SEATED = 2;		// [in] claw sensor reading when a piece is ful
 const double CLAW_CLOSE_S  = 0.15;	// [s] claw takes to shut; guess, raise if fast pickups still close late
 const int PICKUP_HEIGHT = 110;
 
-// Claw control. Flip CLAW_CLOSE_MV, not the calls, if the motor's direction changes: replay and the sim read it
-const int CLAW_CLOSE_MV = -12000;
-inline bool closes(double mv) { return mv * CLAW_CLOSE_MV > 0; }
-inline bool opens(double mv)  { return mv * CLAW_CLOSE_MV < 0; }
+// Claw control
+inline bool closes(double mv) { return mv > 0; }
+inline bool opens(double mv)  { return mv < 0; }
 
 inline void stopClaw() 	{ claw.move_voltage(0);		 }
-inline void closeClaw() { claw.move_voltage(CLAW_CLOSE_MV);  }
-inline void openClaw() 	{ claw.move_voltage(-CLAW_CLOSE_MV); }
+inline void closeClaw() { claw.move_voltage(tide::MAX_VOLTAGE);  }
+inline void openClaw() 	{ claw.move_voltage(-tide::MAX_VOLTAGE); }
 
 // Closes early by how far the robot drives in while the claw shuts, so it lands on a seated piece at any speed
 inline bool pieceSeatsByClose(tide::Odom::Speeds& speed) {
