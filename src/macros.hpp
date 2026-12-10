@@ -12,6 +12,7 @@
 
 const int MIN_PICKUP_DISTANCE = 70;
 const int PICKUP_HEIGHT = 110;
+const int PIN_HEIGHT = 200;
 
 // Claw control. Flip CLAW_CLOSE_MV, not the calls, if the motor's direction changes: replay and the sim read it
 const int CLAW_CLOSE_MV = -12000;
@@ -52,6 +53,10 @@ inline tide::Point flushOn(tide::Point toggle) {
 
 // Heading with the back to a Toggle
 inline double backTo(tide::Point toggle) { return std::fmod(tide::bearing(toggle, {0, 0}) + 360, 360); }
+
+inline void raiseToPinHeight() {
+	winch.moveTo(PIN_HEIGHT);
+}
 
 #pragma endregion
 ////////////////////////////////////////////////////////////////

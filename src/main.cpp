@@ -35,7 +35,8 @@ void opcontrol() {
 		.when(LEFT).run(tide::screen::runSelected)												// Left runs the brain page's auton or tuner
 		.when(Y).toggle(autoFlip, pros::competition::is_connected())							// Y toggles auto-flip, on from the start in a match
 		.when(B).run(toggleRecording)															// B toggles recording
-		.when(R2).hold(spinToggle);																// R2 manually spins toggles
+		.when(R2).hold(spinToggle)															// R2 manually spins toggles
+		.when(A).macro(raiseToPinHeight);																// A Raises to pin height on cup
 
 	while (true) {
 		ctlr.update();
