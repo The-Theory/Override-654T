@@ -33,6 +33,7 @@ inline void trappedPickupMacro() {
 		pros::delay(15);
 		if (tide::stopAsked()) {
 			stopClaw();
+			winch.moveTo(0);	// Cancelled: back down
 			return;
 		}
 	}
