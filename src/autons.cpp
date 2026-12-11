@@ -25,7 +25,7 @@ constexpr int    SQUARE_MV     = 4000;	// push that squares the bumper on a wall
 constexpr int    LOADER_LIFT   = 400;	// winch [deg] lifts a Match Load over the opening's lip before pulling out
 constexpr double LOADER_PULL   = 6;		// [in] out of the Loader before turning
 
-constexpr int CLEAR[] = {1000, 1600, 2200, 3300};	// winch [deg] to carry a piece over a goal with 0, 1, 2, 3 Pins on it
+constexpr int CLEAR[] = {300, 600, 900, 1200};	// winch [deg] to carry a piece over a goal with 0, 1, 2, 3 Pins on it
 
 bool clawSeesPiece() { return tide::Odom::inches(clawDistance) <= PICKUP_SEATED; }
 
@@ -288,7 +288,7 @@ void blankAuto(tide::Alliance) {}
 std::string tuneWinch() {
 	// Starts held at mid-travel, so the relay never runs up from the bottom at full swing and overshoots;
 	// swings around the current kG, so up and down are even from the first cycle
-	constexpr double MID = 1500;
+	constexpr double MID = LIFT_TOP / 2;
 	winch.moveTo(MID);
 	pros::delay(1500);
 	const tide::TuneResult result = tide::autotune("winch", tide::mechanismPlant(winch),

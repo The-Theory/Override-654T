@@ -61,14 +61,16 @@ inline pros::MotorGroup winchMotors({21, -20, -19}, pros::MotorGearset::blue);
 #pragma region Mechanisms //////////////////////////////////////
 ////////////////////////////////////////////////////////////////
 
+constexpr double LIFT_TOP    = 1200;	// winch [deg] top of travel since the regear; caps old-scale targets
+constexpr double LIFT_LOADED = LIFT_TOP;	// winch [deg] the "FF up" run measures at: the highest the autons carry
+
 inline tide::Mechanism winch(winchMotors, winchEncoder, {
 	.kP		= 67.53,
 	.kI		= 4.9110,
 	.kD		= 619.0,
 	.kG		= 1423,	// [mV]
-}, {.min = 0});	// Boots resting on bottom
+}, {.min = 0, .max = LIFT_TOP});	// Boots resting on bottom
 
-constexpr double LIFT_LOADED = 3300;	// winch [deg] the "FF up" run measures at: the highest the autons carry
 
 #pragma endregion
 ////////////////////////////////////////////////////////////////
