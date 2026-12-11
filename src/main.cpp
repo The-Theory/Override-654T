@@ -29,14 +29,15 @@ void autonomous() {
 
 void opcontrol() {
 	tide::Control ctlr(controller);
-	ctlr.when(L).bidir(winch)																	// L1/L2 controls winch
-		.when(X).macro(closeClaw)																// X Closes claw
-		.when(R1).altmacro(trappedPickupMacro, scoreMacro)										// R1 goes between pickup and score
-		.when(LEFT).run(tide::screen::runSelected)												// Left runs the brain page's auton or tuner
-		.when(Y).toggle(autoFlip, pros::competition::is_connected())							// Y toggles auto-flip, on from the start in a match
-		.when(B).run(toggleRecording)															// B toggles recording
-		.when(R2).hold(spinToggle)																// R2 manually spins toggles
-		.when(A).macro(raiseToPinHeight);														// A Raises to pin height on cup
+	ctlr.when(L).bidir(winch)												// L1/L2 raise and lower the winch
+		.when(X).macro(closeClaw)											// X closes the claw
+		.when(R1).onlyIf(clawOpen).macro(trappedPickupMacro)				// R1 picks up with the claw open,
+		.when(R1).onlyIf(clawShut).macro(scoreMacro)						// and scores once it's shut
+		.when(LEFT).run(tide::screen::runSelected)							// LEFT runs the auton or tuner picked on the brain
+		.when(Y).toggle(autoFlip, pros::competition::is_connected())		// Y toggles auto-flip, on from the start in a match
+		.when(B).run(toggleRecording)										// B starts or stops recording
+		.when(R2).hold(spinToggle)											// R2 spins the Toggle wheel while held
+		.when(A).macro(raiseToPinHeight);									// A raises the claw to a cuppin's Pin
 
 	while (true) {
 		ctlr.update();

@@ -222,10 +222,11 @@ enum controller_digital_e_t {
 	E_CONTROLLER_DIGITAL_X, E_CONTROLLER_DIGITAL_B, E_CONTROLLER_DIGITAL_Y, E_CONTROLLER_DIGITAL_A
 };
 
-// No driver in the sim
+inline unsigned int heldButtons = 0;	// Bit per button id, for checks to press; no driver in the sim
+
 struct Controller {
 	Controller(controller_id_e_t) {}
-	std::int32_t get_digital(controller_digital_e_t) { return 0; }
+	std::int32_t get_digital(controller_digital_e_t id) { return (heldButtons >> id) & 1; }
 	std::int32_t get_digital_new_press(controller_digital_e_t) { return 0; }
 	std::int32_t get_analog(controller_analog_e_t) { return 0; }
 	template <class... Args> std::int32_t print(std::uint8_t, std::uint8_t, const char*, Args...) { return 1; }

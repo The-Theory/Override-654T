@@ -4,6 +4,7 @@
 #include "main.h"
 #include "lemlib/api.hpp"
 #include "tide/autotune.hpp"
+#include "tide/control.hpp"
 #include "tide/odom.hpp"
 #include "world.hpp"
 #include <cstdio>
@@ -210,6 +211,30 @@ void checkPathError() {
 	expect("path still", tide::pathError(still, 0, 0, 0, 2).turn, 0, 1e-9);
 }
 
+// Pressing a macro's button again while it runs asks it to stop
+void checkMacroStop() {
+	using namespace tide::btn;
+	pros::Controller pad(pros::E_CONTROLLER_MASTER);
+	tide::Control ctl(pad);
+	bool stopped = false;
+	ctl.when(R1).macro([&] {
+		const std::uint32_t start = pros::millis();
+		while (pros::millis() - start < 2000) {
+			if (tide::stopAsked()) { stopped = true; return; }
+			pros::delay(10);
+		}
+	});
+	const auto tap = [&](tide::Input in) {
+		pros::heldButtons = in.mask;
+		for (int i = 0; i < 3; i++) ctl.update();
+		pros::heldButtons = 0;
+		for (int i = 0; i < 3; i++) ctl.update();
+	};
+	tap(R1);
+	tap(R1);
+	expect("macro stop", stopped, 1, 0);
+}
+
 int main() {
 	sim::World& w = sim::world();
 	w.trackingOffset = OFFSET;
@@ -230,6 +255,7 @@ int main() {
 		checkProfiled();
 		checkBumpers();
 		checkPathError();
+		checkMacroStop();
 		done = true;
 	});
 	w.sched.run([&] { return done; }, [&] { w.step(); });

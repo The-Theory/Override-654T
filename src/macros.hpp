@@ -22,6 +22,10 @@ inline void stopClaw() 	{ claw.move_voltage(0);		 }
 inline void closeClaw() { claw.move_voltage(tide::MAX_VOLTAGE);  }
 inline void openClaw() 	{ claw.move_voltage(-tide::MAX_VOLTAGE); }
 
+// Driven shut, so it's holding a piece (or closing on one)
+inline bool clawShut() { return closes(claw.get_voltage()); }
+inline bool clawOpen() { return !clawShut(); }
+
 inline void trappedPickupMacro() {
 	while (clawDistance.get_distance() > MIN_PICKUP_DISTANCE) {
 		controller.rumble(".");

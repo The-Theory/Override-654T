@@ -112,7 +112,7 @@ struct Binding {
 	std::uint32_t firedAt   = 0; // When the binding last fired [ms]
 };
 
-// For an altmacro routine: true once its button is pressed again, so it can stop early
+// For a macro or altmacro routine: true once its button is pressed again, so it can stop early
 inline bool stopAsked() { return pros::Task::notify_take(true, 0) > 0; }
 
 class Control {
@@ -473,13 +473,14 @@ public:
 
 	/**
 	 * Runs fn in its own thread in order to avoid disrupting the main program (op control).
-	 * Triggering a macro while it's running does nothing.
+	 * Triggering a macro while it's running asks it to stop (stopAsked()) instead of starting another.
 	 */
 	Control& macro(std::function<void()> fn) {
 		// Saves this binding to run every update()
 		return ctl.add({input}, [*this, fn](Binding& self) {
-			if (!triggered(self) || self.running) return;  // Skip unless triggered and free
-			Control::launch(self, fn);
+			if (!triggered(self)) return;
+			if (self.running) pros::c::task_notify(self.task);
+			else Control::launch(self, fn);
 		});
 	}
 
