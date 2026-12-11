@@ -13,6 +13,7 @@
 const double PICKUP_SEATED = 35 / 25.4;	// [in] claw sensor with a cup fully in: 35 mm on the Info page
 const double CLAW_CLOSE_S  = 0.37;	// [s] claw takes to shut
 const int PICKUP_HEIGHT = 110;
+const int PIN_HEIGHT = 210;
 
 // Claw control
 inline bool closes(double mv) { return mv > 0; }
@@ -59,6 +60,10 @@ inline tide::Point flushOn(tide::Point toggle) {
 
 // Heading with the back to a Toggle
 inline double backTo(tide::Point toggle) { return std::fmod(tide::bearing(toggle, {0, 0}) + 360, 360); }
+
+inline void raiseToPinHeight() {
+	winch.moveTo(PIN_HEIGHT);
+}
 
 #pragma endregion
 ////////////////////////////////////////////////////////////////
