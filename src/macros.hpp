@@ -10,8 +10,7 @@
 #pragma region Body ////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////
 
-const double PICKUP_SEATED = 35 / 25.4;	// [in] claw sensor with a cup fully in: 35 mm on the Info page
-const double CLAW_CLOSE_S  = 0.37;	// [s] claw takes to shut
+const int MIN_PICKUP_DISTANCE = 70;	// claw sensor [mm] at which the claw closes on a piece
 const int PICKUP_HEIGHT    = 110;	// winch [deg] lifted after a grab
 const int PIN_HEIGHT       = 210;	// winch [deg] claw clamps a cuppin's Pin, above its Cup
 
@@ -23,15 +22,8 @@ inline void stopClaw() 	{ claw.move_voltage(0);		 }
 inline void closeClaw() { claw.move_voltage(tide::MAX_VOLTAGE);  }
 inline void openClaw() 	{ claw.move_voltage(-tide::MAX_VOLTAGE); }
 
-// Closes early by how far the robot drives in while the claw shuts, so it lands on a seated piece at any speed
-inline bool pieceSeatsByClose(tide::Odom::Speeds& speed) {
-	speed.update(chassis.getPose());
-	return tide::Odom::inches(clawDistance) <= PICKUP_SEATED + std::max(0.0, speed.v) * CLAW_CLOSE_S;
-}
-
 inline void trappedPickupMacro() {
-	tide::Odom::Speeds speed;
-	while (!pieceSeatsByClose(speed)) {
+	while (clawDistance.get_distance() > MIN_PICKUP_DISTANCE) {
 		controller.rumble(".");
 		openClaw();
 		pros::delay(15);
