@@ -12,8 +12,8 @@
 
 const double PICKUP_SEATED = 35 / 25.4;	// [in] claw sensor with a cup fully in: 35 mm on the Info page
 const double CLAW_CLOSE_S  = 0.37;	// [s] claw takes to shut
-const int PICKUP_HEIGHT = 110;
-const int PIN_HEIGHT = 210;
+const int PICKUP_HEIGHT    = 110;	// winch [deg] lifted after a grab
+const int PIN_HEIGHT       = 210;	// winch [deg] claw clamps a cuppin's Pin, above its Cup
 
 // Claw control
 inline bool closes(double mv) { return mv > 0; }
@@ -52,7 +52,9 @@ inline void scoreMacro() {
 	stopClaw();
 }
 
-// Where the center sits with the back (Toggle wheel) flush on the wall under a Toggle
+inline void raiseToPinHeight() { winch.moveTo(PIN_HEIGHT); }
+
+// Where the center sits with the back flush on wall
 inline tide::Point flushOn(tide::Point toggle) {
 	const tide::Point off = tide::toField(0, -BACK_BUMPER, tide::bearing({0, 0}, toggle));
 	return {toggle.x + off.x, toggle.y + off.y};
@@ -61,10 +63,6 @@ inline tide::Point flushOn(tide::Point toggle) {
 // Heading with the back to a Toggle
 inline double backTo(tide::Point toggle) { return std::fmod(tide::bearing(toggle, {0, 0}) + 360, 360); }
 
-inline void raiseToPinHeight() {
-	winch.moveTo(PIN_HEIGHT);
-}
-
 #pragma endregion
 ////////////////////////////////////////////////////////////////
 
@@ -72,10 +70,10 @@ inline void raiseToPinHeight() {
 #pragma region Toggle //////////////////////////////////////////
 ////////////////////////////////////////////////////////////////
 
-constexpr int TOGGLE_MV   = 12000; 	// max voltage for toggles
-constexpr int TOGGLE_NEAR = 50;		// Proximity for toggles
-constexpr double TOGGLE_HUE_SPAN = 25;	// [deg] either side of the alliance hue; narrower and a real face can miss it
-constexpr double TOGGLE_MIN_SAT  = 0.25;	// Below this the hue is noise, as in dim light; too high and the alliance face never counts
+constexpr int TOGGLE_MV   = 12000;
+constexpr int TOGGLE_NEAR = 50;	
+constexpr double TOGGLE_HUE_SPAN = 25;
+constexpr double TOGGLE_MIN_SAT  = 0.25;
 
 inline bool spinToggle = false;	// Driver override of toggles
 inline bool autoFlip   = false;	// Driver's auto flipping; never on before driver control in a match
@@ -115,7 +113,7 @@ inline void autoToggle() {
 	}
 }
 
-// Has autoToggle flip the Toggle in reach and waits for it; false on timeout
+// Has autoToggle flip the Toggle in reach and waits for it, timeout -> false
 inline bool waitForToggle(int timeout = 3000) {
 	const std::uint32_t start = pros::millis();
 	flipNow = true;
