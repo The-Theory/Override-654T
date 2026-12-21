@@ -106,7 +106,7 @@ void pressToggle(tide::Point toggle) {
 	const lemlib::Pose at = chassis.getPose();
 	const bool wallAlongX = std::fabs(toggle.y) > std::fabs(toggle.x);
 	chassis.setPose(wallAlongX ? at.x : flush.x, wallAlongX ? flush.y : at.y, backTo(toggle));
-	odom.moveBy(-3, 0, 0, 500, {}, true);	// Keep pressing while it flips
+	odom.moveBy(-2, 0, 0, 500, {}, true);	// Keep pressing while it flips
 	waitForToggle();
 }
 
@@ -226,8 +226,50 @@ void leftBase() {
 ////////////////////////////////////////////////////////////////
 // Full autons, picked on the selector
 
-void xAuton(tide::Alliance) {
-	
+void xAuton(tide::Alliance) { //sebcode 12/21
+	startOnToggle(toggle::Q2);
+	closeClaw();
+	winch.moveTo(300);
+
+	chassis.moveToPoint(0, -48, 1200, {}, false); //to goal kinda slowly
+	odom.turnTo(270, 900);
+	chassis.moveToPoint(-24, -48, 1000, {}, false);
+	//odom.approach(goal::Q2_ALLIANCE, WEST, 7); 
+	//chassis.moveToPose(-24, -52, 270, 10000, {.minSpeed = 50, .earlyExitRange = 2}); //drops the winch randomly
+	winch.moveTo(0);
+	odom.turnTo(270, 500); //truly facing west, also delay
+	openClaw();
+	odom.moveBy(-SCORE_BACKOFF);
+	stopClaw();
+
+	//pickup 1st wall cuppin
+	//grab(cuppin::AUDIENCE_WALL_W);
+	odom.turnTo(225, 1000);
+	winch.moveTo(70);
+	chassis.arcade(80, 0); //slap in 80 forward, 0 turn
+	pros::delay(1100);
+	chassis.arcade(0, 0);
+	closeClaw();
+
+	//try to get out
+	chassis.swingToHeading(225, DriveSide::LEFT, 1000); //left side locked so no scraping
+	pros::delay(400); //test, can remove
+	odom.turnTo(270, 1000);
+	winch.moveTo(CLEAR[0]); //face west
+	odom.moveBy(-19);
+
+	//score in goal
+	odom.turnTo(295, 600);
+	chassis.moveToPoint(-24, -48, 1000, {}, false);
+	winch.moveTo(0);
+	odom.turnTo(270, 800); //truly facing west, also delay
+	openClaw();
+	odom.moveBy(-SCORE_BACKOFF);
+	stopClaw();
+
+
+
+
 }
 
 void skillsAuton(tide::Alliance) {
