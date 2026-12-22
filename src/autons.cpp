@@ -102,11 +102,11 @@ void score(tide::Point goal, std::optional<double> heading = {}) {
 // coordinate across that wall and the heading
 void pressToggle(tide::Point toggle) {
 	const tide::Point flush = flushOn(toggle);
-	odom.pushUntilStall(-SQUARE_MV, 800, 150);
+	//odom.pushUntilStall(-SQUARE_MV, 800, 150); According to team overlords this is no longer needed
 	const lemlib::Pose at = chassis.getPose();
 	const bool wallAlongX = std::fabs(toggle.y) > std::fabs(toggle.x);
 	chassis.setPose(wallAlongX ? at.x : flush.x, wallAlongX ? flush.y : at.y, backTo(toggle));
-	odom.moveBy(-2, 0, 0, 500, {}, true);	// Keep pressing while it flips
+	//odom.moveBy(-2, 0, 0, 500, {}, true);	// Keep pressing while it flips.  Same thing as line 105
 	waitForToggle();
 }
 
@@ -239,6 +239,7 @@ void xAuton(tide::Alliance) { //sebcode 12/21
 	winch.moveTo(0);
 	odom.turnTo(270, 500); //truly facing west, also delay
 	openClaw();
+	pros::delay(100);
 	odom.moveBy(-SCORE_BACKOFF);
 	stopClaw();
 
@@ -255,7 +256,7 @@ void xAuton(tide::Alliance) { //sebcode 12/21
 	chassis.swingToHeading(225, DriveSide::LEFT, 1000); //left side locked so no scraping
 	pros::delay(400); //test, can remove
 	odom.turnTo(270, 1000);
-	winch.moveTo(CLEAR[0]); //face west
+	winch.moveTo(330); //face west
 	odom.moveBy(-19);
 
 	//score in goal
