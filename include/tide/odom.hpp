@@ -45,7 +45,7 @@ struct DistanceMount {
 
 // Outside Odom: a nested struct's defaults can't be used as Odom's default argument
 struct OdomSettings {
-	double halfField      = 70.2;	// center to inside face of perimeter [in] (70.25 on metal perimeters)
+	double halfField      = 72;	// center to inside face of perimeter [in] (70.25 on metal perimeters)
 	double maxResetRange  = 40;		// [in] sensor error is ~5% of range past 8", so far walls hurt more than help
 	double maxResetAngle  = 15;		// [deg] off-perpendicular before beam can hit wall junk instead of the wall
 	double maxResetJump   = 6;		// [in] a reset that moves the pose further than this read a robot or piece, not the wall

@@ -118,6 +118,12 @@ void startOnToggle(tide::Point toggle) {
 	pressToggle(toggle);
 }
 
+void driveForward(int speed = 0, int time = 0){ //truly a refined craft
+	chassis.arcade(speed, 0);
+	pros::delay(time);
+	chassis.arcade(0, 0);
+}
+
 #pragma endregion
 ////////////////////////////////////////////////////////////////
 
@@ -202,20 +208,49 @@ void toggleRecording() {
 // Pieces of routines; not on the selector
 
 // Q1 Toggle, preload and both diagonal cuppins on the Q1 alliance goal; ends holding the outer one
-void leftBase() {
+void leftBase() { 
 	startOnToggle(toggle::Q1);
-	winch.moveTo(CLEAR[0]);
-
-	odom.approach(goal::Q1_ALLIANCE, SOUTH, STANDOFF);
+	closeClaw();
+	winch.moveTo(300);
+	//go to goal
+	chassis.moveToPoint(-48, 0, 1500, {}, false);
+	odom.turnTo(180, 1500);
+	chassis.moveToPoint(-51, -24, 1500, {.minSpeed = 50}, false);
+	//score preload in q1 goal
+	winch.moveTo(100);
+	pros::delay(200);
+	openClaw();
+	odom.turnTo(180, 700); //south and delay
 	odom.wallReset(Wall::RED);
-	score(goal::Q1_ALLIANCE, SOUTH);
+	odom.moveBy(-SCORE_BACKOFF);
+	stopClaw();
 
+	//go to first cuppin
+	odom.turnTo(123, 1000);
+	winch.moveTo(70);
+	odom.moveBy(18); //drive up full speed
+	driveForward(25, 600); //slower
+	pros::delay(500);
+	closeClaw();
+
+	//go to goal and score
+	winch.moveTo(350);
+	odom.turnTo(255, 1100);
+	odom.moveBy(18);
+	winch.moveTo(100);
+	pros::delay(400);
+	openClaw();
+	odom.moveBy(-SCORE_BACKOFF);
+
+
+	/*
 	grab(cuppin::DIAGONAL_INNER);
 	winch.moveTo(CLEAR[1]);
 	score(goal::Q1_ALLIANCE, WEST);
 
 	grab(cuppin::DIAGONAL_OUTER);
 	winch.moveTo(CLEAR[2]);
+	*/
 }
 
 #pragma endregion

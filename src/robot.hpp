@@ -39,7 +39,7 @@ struct ScaledImu : pros::Imu {
 
 // Sensors
 inline pros::Rotation 	verticalEncoder(5);
-inline pros::Rotation 	horizontalEncoder(12);
+inline pros::Rotation 	horizontalEncoder(-12);
 inline pros::Rotation 	winchEncoder(-14);
 inline ScaledImu 	  	imu(13);
 inline pros::Distance 	leftDistance(2);
