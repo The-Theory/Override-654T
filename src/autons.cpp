@@ -273,6 +273,9 @@ void xAuton(tide::Alliance) { //sebcode 12/21
 
 }
 
+void leftAuton(tide::Alliance) {
+	leftBase();
+}
 void skillsAuton(tide::Alliance) {
 	leftBase();
 	score(goal::Q1_ALLIANCE, NORTH);
@@ -392,6 +395,7 @@ std::string tuneMounts() {
 // Auton page
 const std::vector<tide::screen::Auton> autons = {
 	{"X auton", xAuton},
+	{"Left", leftAuton},
 	{"Skills",	skillsAuton},	// Skills only - crosses Auton Line
 	{"Replay",	replayAuton},	// Last driver recording (B in driver control), from the Skills start
 	{"Test",	testAuton},		// For testing only
