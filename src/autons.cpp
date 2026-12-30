@@ -24,7 +24,7 @@ constexpr double SCORE_BACKOFF = 8;		// [in] clear of the stack before turning
 
 
 constexpr int    SQUARE_MV     = 4000;	// push that squares the bumper on a wall without bouncing off
-constexpr int    LOADER_LIFT   = 400;	// winch [deg] lifts a Match Load over the opening's lip before pulling out
+constexpr int    LOADER_LIFT   = 70;	// winch [deg] lifts a Match Load over the opening's lip before pulling out
 constexpr double LOADER_PULL   = 6;		// [in] out of the Loader before turning
 
 constexpr int CLEAR[] = {300, 600, 900, 1200};	// winch [deg] to carry a piece over a goal with 0, 1, 2, 3 Pins on it
@@ -82,19 +82,21 @@ bool grabLoad(tide::Point loader) {
 	const bool got = intoLoader(loader);
 	winch.moveTo(LOADER_LIFT);
 	pros::delay(100);
-	odom.moveBy(-LOADER_PULL);
+	//odom.moveBy(-LOADER_PULL); //might not be needed
 	return got;
 }
 
 // Drives the held piece onto the goal, drops it, backs away
 // - heading: robot facing on the goal; else straight from where it is
 void score(tide::Point goal, std::optional<double> heading = {}) {
+	double height = winch.position();
 	if (heading) odom.approach(goal, *heading, 0);
 	else         odom.approachStraight(goal, 0);
-	winch.moveTo(0);
-	pros::delay(350);
+	winch.moveTo(100);
+	pros::delay(250+height);
 	openClaw();
 	odom.moveBy(-SCORE_BACKOFF);
+	winch.moveTo(70);
 	stopClaw();
 }
 
@@ -213,35 +215,48 @@ void leftBase() {
 	closeClaw();
 	winch.moveTo(300);
 	//go to goal
-	chassis.moveToPoint(-48, 0, 1500, {}, false);
-	odom.turnTo(180, 1500);
-	chassis.moveToPoint(-51, -24, 1500, {.minSpeed = 50}, false);
+	chassis.moveToPoint(-48, 0, 1200, {}, false); //to goal kinda slowly
+	odom.turnTo(180, 900);
+	chassis.moveToPoint(-48, -24, 1000, {}, false);
 	//score preload in q1 goal
 	winch.moveTo(100);
 	pros::delay(200);
 	openClaw();
-	odom.turnTo(180, 700); //south and delay
+	//odom.turnTo(180, 700); //south and delay
 	odom.wallReset(Wall::RED);
 	odom.moveBy(-SCORE_BACKOFF);
 	stopClaw();
-
 	//go to first cuppin
-	odom.turnTo(123, 1000);
-	winch.moveTo(70);
+	//odom.aim(cuppin::DIAGONAL_INNER, 1000, {.minSpeed = 50}, false);
+	chassis.turnToPoint(-24, -24, 1500);
+	winch.moveTo(60);
 	odom.moveBy(18); //drive up full speed
-	driveForward(25, 600); //slower
-	pros::delay(500);
+	driveForward(25, 500); //slower
 	closeClaw();
-
 	//go to goal and score
 	winch.moveTo(350);
-	odom.turnTo(255, 1100);
-	odom.moveBy(18);
+	chassis.turnToPoint(-48, -24, 1500);
+	chassis.moveToPoint(-48, -24, 1500);
 	winch.moveTo(100);
-	pros::delay(400);
+	odom.wallReset(Wall::RED);
 	openClaw();
-	odom.moveBy(-SCORE_BACKOFF);
-
+	odom.moveBy(-SCORE_BACKOFF-2);
+	stopClaw();
+	//go to second cuppin
+	chassis.turnToPoint(-48, -48, 1500, {.minSpeed = 50}, false);
+	winch.moveTo(60);
+	odom.moveBy(22);
+	driveForward(25, 400);
+	closeClaw();
+	driveForward(25, 200);
+	//go to goal and score
+	winch.moveTo(550);
+	odom.turnTo(355, 1000);
+	odom.moveBy(17);
+	winch.moveTo(100);
+	pros::delay(500);
+	openClaw();
+	
 
 	/*
 	grab(cuppin::DIAGONAL_INNER);
@@ -303,37 +318,46 @@ void xAuton(tide::Alliance) { //sebcode 12/21
 	odom.moveBy(-SCORE_BACKOFF);
 	stopClaw();
 
-
-
-
 }
 
 void leftAuton(tide::Alliance) {
 	leftBase();
+	odom.moveBy(-SCORE_BACKOFF);
+	stopClaw();
 }
 void skillsAuton(tide::Alliance) {
 	leftBase();
-	score(goal::Q1_ALLIANCE, NORTH);
-
-	/// Match Loads from the S Loader /////////////////////////
-	// The drive team loads a Pin, a Pin, then a Cup + Pin: the Q2 goal has no Cup to hold a Cup + Pin yet
-	grabLoad(loader::S);
-	winch.moveTo(CLEAR[3]);
-	score(goal::Q1_ALLIANCE, NORTH);
-
-	for (int height : {CLEAR[0], CLEAR[1]}) {
+	stopClaw();
+	winch.moveTo(70);
+	for (int a = 1; a <= 2; a++) {
+		chassis.moveToPoint(-48, -60, 1500, {.forwards=false, .minSpeed = 80}, false);
+		odom.turnTo(270);
+		openClaw();
+		// The drive team loads a Pin, a Pin, then a Cup + Pin: the Q2 goal has no Cup to hold a Cup + Pin yet
+		grabLoad(loader::S);
+		odom.moveBy(-15);
+		odom.turnTo(0);
+		winch.moveTo(1050); //slightly less than clear 3
+		score(goal::Q1_ALLIANCE, NORTH);
+	}
+	/*for (int height : {CLEAR[0], CLEAR[1]}) {
 		grabLoad(loader::S);
 		winch.moveTo(height);
 		score(goal::Q2_ALLIANCE, EAST - 30);			// Driving in from the Loader side, clear of the wall cuppin
-	}
-
+	}*/
 	/// Q2 Toggle, then park in Midfield //////////////////////
-	chassis.moveToPoint(-30, -35, 1500, {}, false);	// North of the Q2 goal
-	chassis.moveToPoint(0, -35, 1500, {}, false);
+	//chassis.moveToPoint(-30, -35, 1500, {}, false);	// North of the Q2 goal
+	//chassis.moveToPoint(0, -35, 1500, {}, false);
 	odom.turnTo(NORTH);
-	chassis.moveToPoint(0, flushOn(toggle::Q2).y + 3, 1500, {.forwards = false}, false);
+	chassis.moveToPoint(-48, -60, 1500, {.forwards = false, .minSpeed = 75}, false);
+	odom.wallReset(Wall::AUDIENCE);
+	//toggle and go to middle
+	odom.turnTo(EAST);
+	chassis.moveToPoint(0, -60, 2000, {.minSpeed = 75}, false);
+	odom.turnTo(NORTH);
+	chassis.moveToPoint(0, flushOn(toggle::Q2).y - 3, 1500, {.forwards = false}, false);
 	pressToggle(toggle::Q2);
-	chassis.moveToPoint(0, 0, 1500, {}, false);
+	chassis.moveToPoint(0, 0, 1500, {}, false); 
 }
 
 // The last driver recording, played back from the Skills start
@@ -429,8 +453,8 @@ std::string tuneMounts() {
 
 // Auton page
 const std::vector<tide::screen::Auton> autons = {
-	{"X auton", xAuton},
 	{"Left", leftAuton},
+	{"X auton", xAuton},
 	{"Skills",	skillsAuton},	// Skills only - crosses Auton Line
 	{"Replay",	replayAuton},	// Last driver recording (B in driver control), from the Skills start
 	{"Test",	testAuton},		// For testing only
